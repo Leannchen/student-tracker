@@ -349,7 +349,11 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
 <div class="ov" id="ovOut" role="dialog" aria-modal="true" aria-labelledby="oTitle">
   <form class="md" id="fOut">
     <h2 id="oTitle">新增開展隊學員</h2>
-    <div class="f"><label for="oName">名字</label><input id="oName" required autocomplete="off"></div>
+    <div class="row2">
+      <div class="f"><label for="oName">名字</label><input id="oName" required autocomplete="off"></div>
+      <div class="f"><label for="oHall">會所</label><input id="oHall" list="hallNames" autocomplete="off" placeholder="例：第三會所"></div>
+    </div>
+    <datalist id="hallNames"></datalist>
     <div class="f"><label for="oBrk">需突破的點</label><textarea id="oBrk"></textarea></div>
     <div class="f"><label for="oPtn">跟同伴配搭的近況</label><textarea id="oPtn"></textarea></div>
     <div class="mf">
@@ -882,22 +886,22 @@ $('fMove').addEventListener('submit',e=>{e.preventDefault();
   toast(`已把 ${l.length} 位從 ${f} 轉交給 ${to}`,()=>l.forEach(x=>put('p',x)));
 });
 function rWall(){
-  const l=seekers().filter(s=>grpOf(s)==='out');
+  const l=seekers().filter(s=>grpOf(s)==='out').sort((a,b)=>(a.hall||'\uffff').localeCompare(b.hall||'\uffff','zh-Hant')||(a.name||'').localeCompare(b.name||'','zh-Hant'));
   $('wallMeta').textContent=l.length?`${l.length} 位，一起為他們禱告`:'';
   const sec=(h,v)=>`<div class="wsec"><b>${h}</b><p${v?'':' class="no"'}>${esc(v||'還沒有寫')}</p></div>`;
-  $('wallList').innerHTML=l.length?l.map(s=>`<button class="wcard" data-out="${esc(s.id)}"><h3>${esc(s.name)}</h3>${sec('需突破的點',s.brk)}${sec('跟同伴配搭的近況',s.ptn)}</button>`).join(''):'<div class="empty"><h3>開展隊還沒有學員</h3><p>按「新增開展隊學員」開始。</p></div>';
+  $('wallList').innerHTML=l.length?l.map(s=>`<button class="wcard" data-out="${esc(s.id)}"><div class="whd"><h3>${esc(s.name)}</h3>${s.hall?`<span class="care">${esc(s.hall)}</span>`:''}</div>${sec('需突破的點',s.brk)}${sec('跟同伴配搭的近況',s.ptn)}</button>`).join(''):'<div class="empty"><h3>開展隊還沒有學員</h3><p>按「新增開展隊學員」開始。</p></div>';
 }
 function openOut(id){
   const s=id?S.seekers[id]:{};editing={kind:'o',id:id||null};
   $('oTitle').textContent=id?'編輯 '+s.name:'新增開展隊學員';
-  $('oName').value=s.name||'';$('oBrk').value=s.brk||'';$('oPtn').value=s.ptn||'';
+  $('oName').value=s.name||'';$('oHall').value=s.hall||'';$('hallNames').innerHTML=[...new Set(seekers().map(x=>x.hall).filter(Boolean))].map(h=>`<option value="${esc(h)}">`).join('');$('oBrk').value=s.brk||'';$('oPtn').value=s.ptn||'';
   $('oDel').hidden=!id;openOv('ovOut');
 }
 $('addOut').onclick=()=>openOut();
 $('wallList').onclick=e=>{const b=e.target.closest('[data-out]');if(b)openOut(b.dataset.out)};
 $('fOut').addEventListener('submit',e=>{e.preventDefault();
   const id=editing?.id||uid(),old=S.seekers[id]||{},isNew=!editing?.id,c=curTerm();
-  const s={...old,id,name:$('oName').value.trim(),brk:$('oBrk').value.trim(),ptn:$('oPtn').value.trim(),grp:'out',term:old.term||(c==='-'?'':c),ts:old.ts||Date.now()};
+  const s={...old,id,name:$('oName').value.trim(),hall:$('oHall').value.trim(),brk:$('oBrk').value.trim(),ptn:$('oPtn').value.trim(),grp:'out',term:old.term||(c==='-'?'':c),ts:old.ts||Date.now()};
   closeOv();put('s',s);toast(isNew?'已新增 '+s.name:'已更新 '+s.name);
 });
 $('oDel').onclick=()=>{const id=editing.id,s=S.seekers[id],rs=recsOf(id);closeOv();
