@@ -3,7 +3,7 @@
   "short_name": "學員進程",
   "start_url": "./",
   "scope": "./",
-  "display": "browser",
+  "display": "standalone",
   "background_color": "#faf7f2",
   "theme_color": "#a46a52",
   "lang": "zh-Hant-TW",
