@@ -6,6 +6,15 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="apple-mobile-web-app-title" content="學員進程">
 <title>學員進程交通進度</title>
+<style>html.gated body>*:not(#stgate){display:none!important}
+#stgate{display:none}html.gated #stgate{display:grid;place-items:center;min-height:100vh;padding:24px;background:#F6F1E8;font-family:"PingFang TC","Noto Sans TC",sans-serif;color:#2A2722}
+#stgate form{width:min(340px,100%);background:#FFFCF7;border:1px solid #E3DCD0;border-radius:20px;padding:22px;box-shadow:0 8px 22px rgba(42,39,34,.08)}
+#stgate h1{margin:0;font-size:1.2rem}#stgate p{margin:4px 0 14px;color:#6F6A62;font-size:.9rem}
+#stgate input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid #E3DCD0;border-radius:12px;background:#fff;box-sizing:border-box}
+#stgate button{margin-top:12px;width:100%;min-height:44px;border:0;border-radius:12px;background:#4F6548;color:#fff;font:inherit;font-size:1rem;cursor:pointer}
+#stgate .err{color:#A2412F;min-height:1.3em;margin:6px 0 0}</style>
+<script>(function(){var V="293107ba0eef7c07b7e627f927ff5c444cf1848050701336019233fb7274389d";try{if(localStorage.getItem("st-gate")===V)return}catch(e){}document.documentElement.classList.add("gated")})()</script>
+
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -203,6 +212,17 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<div id="stgate"><form id="stform"><h1>學員進程交通進度</h1><p>只限本人使用，請輸入通關碼。</p>
+<input id="stpw" type="password" autocomplete="current-password" aria-label="通關碼" placeholder="通關碼"><p class="err" id="sterr" role="alert"></p>
+<button type="submit">進入</button></form></div>
+<script>(function(){var G={"salt": "984ab5eeeee090fc4f1ade0a25ae7fff", "it": 200000, "ver": "293107ba0eef7c07b7e627f927ff5c444cf1848050701336019233fb7274389d"};function hx(h){return new Uint8Array(h.match(/../g).map(function(x){return parseInt(x,16)}))}
+document.getElementById("stform").addEventListener("submit",async function(e){e.preventDefault();var err=document.getElementById("sterr");err.textContent="確認中…";
+try{var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(document.getElementById("stpw").value.trim().toLowerCase()),"PBKDF2",false,["deriveBits"]);
+var b=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:hx(G.salt),iterations:G.it},k,256));
+var h=Array.from(b).map(function(x){return x.toString(16).padStart(2,"0")}).join("");
+if(h!==G.ver){err.textContent="通關碼不對，請再試一次。";return}
+try{localStorage.setItem("st-gate",G.ver)}catch(e){}document.documentElement.classList.remove("gated");err.textContent=""}catch(x){err.textContent="這個瀏覽器無法驗證，請換 Safari 或 Chrome。"}})})()</script>
+
 <header>
   <svg class="sun" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="128" fill="none" stroke="var(--main)" stroke-opacity=".18" stroke-width="2"/><circle cx="150" cy="150" r="96" fill="var(--honey)" opacity=".45"/><circle cx="150" cy="150" r="64" fill="none" stroke="var(--main)" stroke-opacity=".35" stroke-width="2"/><circle cx="150" cy="150" r="30" fill="var(--main)" opacity=".75"/><path d="M150 150 L250 50" stroke="var(--ink)" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/><path d="M250 50 l-4 22 m4 -22 l-22 4 M262 38 l-18 2 m18 -2 l-2 18" stroke="var(--ink)" stroke-opacity=".55" stroke-width="4" stroke-linecap="round" fill="none"/></svg>
   <div class="wrap">
