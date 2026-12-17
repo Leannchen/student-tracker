@@ -120,6 +120,8 @@ tbody tr:hover{background:var(--soft)}
 .it b{font-weight:500}.it .tg{display:inline-block;background:var(--imp);color:var(--imp-ink);font-size:12px;border-radius:6px;padding:0 6px;margin-inline-start:6px;vertical-align:2px}.it .sub{font-size:13px;color:var(--mute)}
 .tthead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:8px}.tthead b{font-family:var(--serif);font-size:18px}.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute);min-height:44px;cursor:pointer}.chk input{width:18px;height:18px;accent-color:var(--main)}
 .ttmemo{background:var(--soft);border-radius:12px;padding:10px 14px;margin-bottom:10px;white-space:pre-wrap;font-size:14px}
+.cpick{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}.cpick label{position:relative;cursor:pointer}.cpick input{position:absolute;opacity:0;inset:0}.cpick span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ec);color:#fff;font-size:12px;border:2px solid var(--card);box-shadow:0 0 0 1.5px var(--line)}.cpick span.no{background:var(--soft);color:var(--mute)}.cpick input:checked+span{box-shadow:0 0 0 2.5px var(--ink)}.cpick input:focus-visible+span{outline:2px solid var(--main);outline-offset:3px}
+.ev.cc,.slot.cc{background:var(--ec)!important;color:#fff!important}.slot.cc small{color:inherit;opacity:.85}.tt .c.cc{background:color-mix(in srgb,var(--ec) 15%,var(--card))!important;color:var(--ec)!important;font-weight:600}.it.cc{box-shadow:inset 4px 0 var(--ec)}.it.cc .dt{color:var(--ec)}.it.cc .tg{background:var(--ec);color:#fff}
 .slot.rt{background:transparent;color:var(--mute);padding:2px 8px;font-size:13px}.slot.imp{background:var(--imp);color:var(--imp-ink)}.slot.imp small{color:inherit;opacity:.85}
 .tt{display:grid;grid-template-columns:6.5em repeat(7,minmax(104px,1fr));grid-auto-rows:minmax(38px,auto);gap:1px;background:var(--ink);border:2px solid var(--ink);min-width:860px;margin-bottom:10px;font-family:var(--serif);font-size:14px;line-height:1.35}
 .tt>div,.tt>button{background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px 6px;border:0;font:inherit;color:inherit}
@@ -358,6 +360,7 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
       <div class="f"><label for="evP">地點</label><input id="evP" autocomplete="off"></div>
     </div>
     <div class="f"><label for="evN">備註</label><textarea id="evN"></textarea></div>
+    <div class="f"><label>顏色</label><div id="evCol"></div></div>
     <div class="tog" style="grid-template-columns:minmax(0,1fr)"><label><input type="checkbox" id="evImp">重要行動（標色，一個月前和兩週前各提醒一次）</label></div>
     <div class="mf">
       <button type="button" class="btn ghost left" id="evDel" hidden>刪除</button>
@@ -381,6 +384,7 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
       <div class="f"><label for="ttS">開始</label><input id="ttS" type="time"></div>
       <div class="f"><label for="ttE">結束</label><input id="ttE" type="time"></div>
     </div>
+    <div class="f"><label>顏色</label><div id="ttCol"></div></div>
     <div class="tog"><label><input type="checkbox" id="ttImp">重要（標色）</label><label><input type="checkbox" id="ttRt">例行作息</label></div>
     <div class="mf">
       <button type="button" class="btn ghost left" id="ttDel" hidden>刪除</button>
@@ -764,7 +768,7 @@ const evOn=d=>evs().filter(e=>e.date<=d&&d<=(e.end&&e.end>e.date?e.end:e.date)).
 const mdw=x=>{const d=parse(x);return [(d.getMonth()+1)+'/'+d.getDate(),'週'+DOW[d.getDay()]]};
 function itemHtml(e){const[a,b]=mdw(e.date),n=daysTo(e.date);
   const sub=[e.end&&e.end>e.date?'至 '+mdw(e.end)[0]:'',e.time,e.place,e.imp&&n>=0?'還有 '+n+' 天':''].filter(Boolean).join('・');
-  return `<button class="it ${e.imp?'imp':''}" data-ev="${esc(e.id)}"><span class="dt">${esc(a)}<small>${esc(b)}</small></span><span><b>${esc(e.title)}</b>${e.imp?'<span class="tg">重要</span>':''}${sub?`<div class="sub">${esc(sub)}</div>`:''}${e.note?`<div class="sub">${esc(e.note)}</div>`:''}</span></button>`}
+  return `<button class="it ${e.imp?'imp':''}${cc(e)}"${cs(e)} data-ev="${esc(e.id)}"><span class="dt">${esc(a)}<small>${esc(b)}</small></span><span><b>${esc(e.title)}</b>${e.imp?'<span class="tg">重要</span>':''}${sub?`<div class="sub">${esc(sub)}</div>`:''}${e.note?`<div class="sub">${esc(e.note)}</div>`:''}</span></button>`}
 function rCal(){
   $('mMonth').setAttribute('aria-pressed',st.cmode==='month');$('mWeek').setAttribute('aria-pressed',st.cmode==='week');
   $('cMonthBox').hidden=st.cmode!=='month';$('cWeekBox').hidden=st.cmode!=='week';
@@ -778,7 +782,7 @@ function rCal(){
   let h='';for(let i=0;i<42;i++){const d=new Date(startD);d.setDate(d.getDate()+i);const k=ymd(d);
     if(i===35&&d.getMonth()!==m-1)break;
     const es=evOn(k),show=es.slice(0,3);
-    h+=`<div class="day ${d.getMonth()!==m-1?'out':''} ${k===t?'today':''} ${k===st.cday?'sel':''}" data-d="${k}" role="button" tabindex="0" aria-label="${k}"><span class="n">${d.getDate()}</span>${show.map(e=>`<button class="ev ${e.imp?'imp':''}" data-ev="${esc(e.id)}" title="${esc(e.title)}">${esc(e.title)}</button>`).join('')}${es.length>3?`<span class="more">+${es.length-3}</span>`:''}</div>`}
+    h+=`<div class="day ${d.getMonth()!==m-1?'out':''} ${k===t?'today':''} ${k===st.cday?'sel':''}" data-d="${k}" role="button" tabindex="0" aria-label="${k}"><span class="n">${d.getDate()}</span>${show.map(e=>`<button class="ev ${e.imp?'imp':''}${cc(e)}"${cs(e)} data-ev="${esc(e.id)}" title="${esc(e.title)}">${esc(e.title)}</button>`).join('')}${es.length>3?`<span class="more">+${es.length-3}</span>`:''}</div>`}
   $('cGrid').innerHTML=h;
   let list;
   if(st.cday){const[a,b]=mdw(st.cday);$('cSideT').textContent=a+'（'+b+'）';list=evOn(st.cday)}
@@ -801,12 +805,12 @@ function openEv(id,day){
   const e=id?S.events[id]:{title:'',date:day||today(),end:'',time:'',place:'',note:'',imp:false};if(!e)return;
   editing={kind:'e',id:id||null};
   $('evH').textContent=id?'修改行程':'新增行程';
-  $('evT').value=e.title||'';$('evD').value=e.date||'';$('evE').value=e.end||'';$('evTime').value=e.time||'';$('evP').value=e.place||'';$('evN').value=e.note||'';$('evImp').checked=!!e.imp;
+  $('evT').value=e.title||'';$('evD').value=e.date||'';$('evE').value=e.end||'';$('evTime').value=e.time||'';$('evP').value=e.place||'';$('evN').value=e.note||'';$('evImp').checked=!!e.imp;setC('evC',e.col);
   $('evDel').hidden=!id;$('evImg').hidden=!id;openOv('ovEv');
 }
 $('fEv').addEventListener('submit',e=>{e.preventDefault();
   const id=editing?.id||uid(),old=S.events[id]||{};
-  const ev={...old,id,title:$('evT').value.trim(),date:$('evD').value,end:$('evE').value>$('evD').value?$('evE').value:'',time:$('evTime').value,place:$('evP').value.trim(),note:$('evN').value.trim(),imp:$('evImp').checked,ts:old.ts||Date.now()};
+  const ev={...old,id,title:$('evT').value.trim(),date:$('evD').value,end:$('evE').value>$('evD').value?$('evE').value:'',time:$('evTime').value,place:$('evP').value.trim(),note:$('evN').value.trim(),imp:$('evImp').checked,col:getC('evC'),ts:old.ts||Date.now()};
   if(!ev.title||!ev.date)return;
   if(old.date&&old.date!==ev.date){ev.remDone=false;ev.remStage=0}
   const isNew=!editing?.id;closeOv();put('e',ev);toast(isNew?'已新增行程':(old.date&&old.date!==ev.date?'日期已改為 '+mdw(ev.date).join(' '):'已更新行程'));
@@ -815,6 +819,10 @@ $('evDel').onclick=()=>{const ev=S.events[editing.id];closeOv();del('e',ev.id);t
 $('evImg').onclick=()=>{const ev=S.events[editing.id];closeOv();openRemind([ev],false)};
 
 /* weekly timetable */
+const COLS={red:['磚紅','#b0503a'],orange:['橘','#c4722b'],gold:['金','#a3812a'],green:['綠','#5b8a4c'],teal:['青','#3a8783'],blue:['藍','#4a6fa5'],purple:['紫','#7c5a9b'],pink:['粉','#b65a7c'],gray:['灰','#7a7068']};
+const cc=x=>x&&COLS[x.col]?' cc':'';const cs=x=>x&&COLS[x.col]?` style="--ec:${COLS[x.col][1]}"`:'';
+const cpick=(name)=>`<div class="cpick" role="radiogroup" aria-label="顏色"><label><input type="radio" name="${name}" value=""><span class="no" title="預設">預設</span></label>${Object.entries(COLS).map(([k,[n,h]])=>`<label><input type="radio" name="${name}" value="${k}" aria-label="${n}"><span style="--ec:${h}" title="${n}"></span></label>`).join('')}</div>`;
+const getC=name=>(document.querySelector(`input[name=${name}]:checked`)||{}).value||'';const setC=(name,v)=>{const el=document.querySelector(`input[name=${name}][value="${COLS[v]?v:''}"]`);if(el)el.checked=true};
 const GR={1:'一年級',2:'二年級'};const grOf=k=>k.endsWith('_y2')?2:1;const wkOf=k=>k.slice(0,10);const ttId=(w,g)=>g===2?w+'_y2':w;
 const ttFor=(w,g=st.ttg||1)=>{const ks=Object.keys(S.tt).filter(k=>grOf(k)===g&&wkOf(k)<=w&&S.tt[k]&&Array.isArray(S.tt[k].slots)).sort();const k=ks[ks.length-1];return k?{key:wkOf(k),id:k,slots:S.tt[k].slots,title:S.tt[k].title||'',memo:S.tt[k].memo||''}:null};
 let ttEdit=null;
@@ -834,7 +842,7 @@ function rTt(){
   $('ttGrid').innerHTML=[1,2,3,4,5,6,7].map(dw=>{const d=addDays(st.tw,dw-1);
     const ss=slots.map((x,i)=>({...x,i})).filter(x=>+x.dow===dw&&!(st.hideRt&&x.routine)).sort((x,y)=>(x.start||'99').localeCompare(y.start||'99'));
     const es=evOn(d);
-    return `<div class="tcol ${d===t?'today':''}"><h4>週${DOW[dw%7]}<small>${esc(mdw(d)[0])}</small></h4>${ss.map(x=>`<button class="slot ${x.imp?'imp':x.routine?'rt':''}" data-slot="${x.i}">${esc(x.title)}<small>${esc([x.start&&(x.start+(x.end?'–'+x.end:'')),x.place].filter(Boolean).join('・'))}</small></button>`).join('')}${es.map(e=>`<button class="slot ${e.imp?'evs':'evn'}" data-ev="${esc(e.id)}">${esc(e.title)}<small>${esc(['行事曆',e.time].filter(Boolean).join('・'))}</small></button>`).join('')}</div>`}).join('');
+    return `<div class="tcol ${d===t?'today':''}"><h4>週${DOW[dw%7]}<small>${esc(mdw(d)[0])}</small></h4>${ss.map(x=>`<button class="slot ${x.imp?'imp':x.routine?'rt':''}${cc(x)}"${cs(x)} data-slot="${x.i}">${esc(x.title)}<small>${esc([x.start&&(x.start+(x.end?'–'+x.end:'')),x.place].filter(Boolean).join('・'))}</small></button>`).join('')}${es.map(e=>`<button class="slot ${e.imp?'evs':'evn'}${cc(e)}"${cs(e)} data-ev="${esc(e.id)}">${esc(e.title)}<small>${esc(['行事曆',e.time].filter(Boolean).join('・'))}</small></button>`).join('')}</div>`}).join('');
 }
 function ttTableHtml(slots,wk,title){
   const mi=h=>/^\d{2}:\d{2}$/.test(h||'')?+h.slice(0,2)*60+ +h.slice(3):null,hh=m=>pad(Math.floor(m/60))+pad(m%60);
@@ -853,8 +861,8 @@ function ttTableHtml(slots,wk,title){
   for(let d=1;d<=7;d++)for(const c of cl[d]){if(c.done)continue;const r=rowOf(c.s,c.e);if(!r)continue;let span=1;const k0=key(c);
     for(let d2=d+1;d2<=7;d2++){const m=cl[d2].find(x=>!x.done&&key(x)===k0);if(m){m.done=true;span++}else break}
     for(let dd=d;dd<d+span;dd++)for(let rr=r[0];rr<r[1];rr++)used[dd+'_'+rr]=1;
-    const multi=c.items.length>1,imp=c.items.some(x=>x.imp);
-    h+=`<div class="c ${imp?'imp':''}" style="grid-column:${d+1}/span ${span};grid-row:${r[0]}/${r[1]}">${c.items.map(x=>`<span data-slot="${x.i}" role="button" tabindex="0">${esc(x.title)}${(multi||x.s!==c.s||x.e!==c.e)&&x.start?`<small>${esc(x.start.replace(':',''))}${x.end?'~'+esc(x.end.replace(':','')):''}</small>`:''}${x.place?`<small>${esc(x.place)}</small>`:''}</span>`).join('')}</div>`}
+    const multi=c.items.length>1,imp=c.items.some(x=>x.imp),cx=c.items.find(x=>COLS[x.col]);
+    h+=`<div class="c ${imp?'imp':''}${cc(cx)}" style="${cx?'--ec:'+COLS[cx.col][1]+';':''}grid-column:${d+1}/span ${span};grid-row:${r[0]}/${r[1]}">${c.items.map(x=>`<span data-slot="${x.i}" role="button" tabindex="0">${esc(x.title)}${(multi||x.s!==c.s||x.e!==c.e)&&x.start?`<small>${esc(x.start.replace(':',''))}${x.end?'~'+esc(x.end.replace(':','')):''}</small>`:''}${x.place?`<small>${esc(x.place)}</small>`:''}</span>`).join('')}</div>`}
   for(let d=1;d<=7;d++)segs.forEach((g,k)=>{if(!used[d+'_'+(k+2)])h+=`<div style="grid-column:${d+1};grid-row:${k+2}"></div>`});
   return h;
 }
@@ -866,18 +874,19 @@ $('ttHide').addEventListener('change',e=>{st.hideRt=e.target.checked;rTt();snap(
 function openTt(i){
   const tt=ttFor(st.tw),x=i!=null&&tt?tt.slots[i]:{dow:1,start:'',end:'',title:'',place:''};
   ttEdit=i;$('ttH').textContent=i!=null?'修改課程':'新增課程';
-  $('ttT').value=x.title||'';$('ttDow').value=String(x.dow||1);$('ttS').value=x.start||'';$('ttE').value=x.end||'';$('ttP').value=x.place||'';$('ttImp').checked=!!x.imp;$('ttRt').checked=!!x.routine;
+  $('ttT').value=x.title||'';$('ttDow').value=String(x.dow||1);$('ttS').value=x.start||'';$('ttE').value=x.end||'';$('ttP').value=x.place||'';$('ttImp').checked=!!x.imp;setC('ttC',x.col);$('ttRt').checked=!!x.routine;
   $('ttDel').hidden=i==null;editing={kind:'t'};openOv('ovTt');
 }
 $('ttGrid').addEventListener('click',e=>{const sl=e.target.closest('[data-slot]');if(sl){openTt(+sl.dataset.slot);return}const ev=e.target.closest('[data-ev]');if(ev)openEv(ev.dataset.ev)});
 $('ttAdd').onclick=()=>openTt(null);
 $('fTt').addEventListener('submit',e=>{e.preventDefault();
   const tt=ttFor(st.tw),slots=tt?tt.slots.map(x=>({...x})):[];
-  const x={dow:+$('ttDow').value,start:$('ttS').value,end:$('ttE').value,title:$('ttT').value.trim(),place:$('ttP').value.trim(),imp:$('ttImp').checked,routine:$('ttRt').checked};if(!x.title)return;
+  const x={dow:+$('ttDow').value,start:$('ttS').value,end:$('ttE').value,title:$('ttT').value.trim(),place:$('ttP').value.trim(),imp:$('ttImp').checked,routine:$('ttRt').checked,col:getC('ttC')};if(!x.title)return;
   if(ttEdit!=null)slots[ttEdit]=x;else slots.push(x);
   closeOv();saveTt(slots);toast('課表已儲存');
 });
 $('ttDel').onclick=()=>{const tt=ttFor(st.tw),slots=tt.slots.filter((_,i)=>i!==ttEdit);closeOv();saveTt(slots);toast('已刪除課程')};
+$('evCol').innerHTML=cpick('evC');$('ttCol').innerHTML=cpick('ttC');
 $('g1').onclick=()=>{st.ttg=1;rTt();snap()};$('g2').onclick=()=>{st.ttg=2;rTt();snap()};
 $('ttClear').onclick=()=>{const id=ttId(st.tw,st.ttg||1),old=S.tt[id];del('t',id);toast('已清除這週課表',()=>put('t',old))};
 
@@ -981,7 +990,7 @@ dz.addEventListener('drop',e=>importFiles(e.dataTransfer.files));
 /* reminders */
 let remShown=false,remList=[],remBlob=null,remAuto=false;
 S.rem=S.rem||{};
-const ttImp=()=>{const out=[];for(const[k,v]of Object.entries(S.tt)){if(!v||!Array.isArray(v.slots))continue;const g=grOf(k),w=wkOf(k);v.slots.forEach(x=>{if(!x.imp)return;const d=addDays(w,(+x.dow||1)-1);out.push({id:'tt:'+k+':'+d+':'+x.title,rk:k+'|'+d+'|'+x.title,kind:'tt',date:d,title:GR[g]+'｜'+x.title,time:x.start?x.start+(x.end?'–'+x.end:''):'',place:x.place||'',imp:true})})}return out};
+const ttImp=()=>{const out=[];for(const[k,v]of Object.entries(S.tt)){if(!v||!Array.isArray(v.slots))continue;const g=grOf(k),w=wkOf(k);v.slots.forEach(x=>{if(!x.imp)return;const d=addDays(w,(+x.dow||1)-1);out.push({id:'tt:'+k+':'+d+':'+x.title,rk:k+'|'+d+'|'+x.title,kind:'tt',date:d,title:GR[g]+'｜'+x.title,time:x.start?x.start+(x.end?'–'+x.end:''):'',place:x.place||'',col:x.col||'',imp:true})})}return out};
 const allImp=()=>[...evs().filter(e=>e.imp),...ttImp()].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99').localeCompare(b.time||'99'));
 const needStage=e=>{const n=daysTo(e.date);return n<0?0:n<=14?2:n<=30?1:0};
 const doneStage=e=>{const v=e.kind==='tt'?S.rem[e.rk]:(e.remStage??e.remDone);return v===true?1:(+v||0)};
@@ -1004,12 +1013,12 @@ async function drawRem(list){
   let y=260;
   list.forEach((e,i)=>{const h=hs[i],n=daysTo(e.date),[a,b]=mdw(e.date);
     c.fillStyle='#ffffff';c.strokeStyle='#e9e1d7';c.lineWidth=2;c.beginPath();c.roundRect(70,y,W-140,h,24);c.fill();c.stroke();
-    c.fillStyle='#b0503a';c.beginPath();c.roundRect(100,y+30,150,h-60>110?110:h-60,18);c.fill();
+    c.fillStyle=COLS[e.col]?.[1]||'#b0503a';c.beginPath();c.roundRect(100,y+30,150,h-60>110?110:h-60,18);c.fill();
     c.fillStyle='#fff';c.textAlign='center';c.font='600 44px '+SER;c.fillText(a,175,y+82);c.font='400 24px '+SAN;c.fillText(b+(e.end&&e.end>e.date?'起':''),175,y+118);c.textAlign='left';
     let ty=y+78;c.fillStyle='#3b3430';c.font='500 40px '+SAN;lines[i].forEach(l=>{c.fillText(l,290,ty);ty+=52});
     const sub=[e.end&&e.end>e.date?'至 '+mdw(e.end)[0]:'',e.time,e.place].filter(Boolean).join('・');
     if(sub){c.fillStyle='#8c8178';c.font='400 28px '+SAN;c.fillText(sub.slice(0,30),290,ty-6);ty+=40}
-    c.fillStyle='#b0503a';c.font='600 30px '+SAN;c.fillText(n>0?'還有 '+n+' 天':n===0?'就是今天':'已過',290,ty-4);
+    c.fillStyle=COLS[e.col]?.[1]||'#b0503a';c.font='600 30px '+SAN;c.fillText(n>0?'還有 '+n+' 天':n===0?'就是今天':'已過',290,ty-4);
     y+=h+24});
   c.fillStyle='#8c8178';c.font='400 24px '+SAN;c.fillText('學員進程交通進度',80,H-60);
   return new Promise(r=>cv.toBlob(r,'image/png'));
