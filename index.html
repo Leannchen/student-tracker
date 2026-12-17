@@ -295,7 +295,7 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
       <div class="f"><label for="sTerm">期別</label><select id="sTerm"></select></div>
     </div>
     <div class="row2">
-      <div class="f"><label for="sBy">負責陪伴者</label><input id="sBy" autocomplete="off"></div>
+      <div class="f"><label for="sVp">活力伴</label><input id="sVp" autocomplete="off"></div>
       <div class="f"><label for="sStart">開始接觸日期</label><input id="sStart" type="date"></div>
     </div>
     <div class="f"><label for="sGrp">組別</label><select id="sGrp"><option value="life">生活組</option><option value="out">開展隊</option></select></div>
@@ -304,7 +304,6 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
       <div class="f"><label for="sDept">科系</label><input id="sDept" autocomplete="off"></div>
     </div>
     <div class="f"><label>參訓心願（可複選）</label><div class="tog" id="sWish" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label><input type="checkbox" value="一年">一年</label><label><input type="checkbox" value="兩年">兩年</label><label><input type="checkbox" value="海外開展">海外開展</label></div></div>
-    <div class="f"><label for="sContact">聯絡方式</label><input id="sContact" placeholder="LINE、電話…" autocomplete="off"></div>
     <div class="f"><label for="sPray">特別代禱（顯示在學員頁最上面）</label><textarea id="sPray"></textarea></div>
     <div class="f"><label for="sBg">背景</label><textarea id="sBg"></textarea></div>
     <div class="f"><label for="sGoal">目標</label><textarea id="sGoal"></textarea></div>
@@ -658,7 +657,7 @@ function rRemind(list,end){
 function rPeople(){
   
   const q=st.q.trim().toLowerCase();
-  const list=roster().filter(s=>(!q||(s.name+' '+(s.by||'')+' '+(s.school||'')+' '+(s.dept||'')+' '+(s.wish||[]).join(' ')).toLowerCase().includes(q)));
+  const list=roster().filter(s=>(!q||(s.name+' '+(s.vp||'')+' '+(s.school||'')+' '+(s.dept||'')+' '+(s.wish||[]).join(' ')).toLowerCase().includes(q)));
   if(!list.length){$('pList').innerHTML=`<div class="empty" style="grid-column:1/-1"><h3>${seekers().length?'找不到符合的人':'還沒有學員'}</h3><p>${seekers().length?'換個關鍵字試試。':'按右上角「新增學員」開始。'}</p></div>`;return}
   $('pList').innerHTML=list.map(s=>{const rs=recsOf(s.id),k=s.stage|0;return `<button class="card" data-id="${esc(s.id)}"><h3>${esc(s.name)}</h3><div class="meta">${esc([s.term,s.school,s.dept].filter(Boolean).join('・')||'　')}</div>${(s.wish||[]).length?`<div class="meta">心願：${esc(s.wish.join('、'))}</div>`:''}<div class="meta" style="margin:8px 0 0">共 ${rs.length} 次交通${rs[0]?'・最近 '+esc(md(rs[0].date)):''}</div></button>`}).join('');
 }
@@ -671,7 +670,7 @@ function rOne(){
   ${s.pray?blk('特別代禱',s.pray,'pray'):`<section class="sblk pray empty"><h3>特別代禱</h3><p>還沒有寫，按「編輯資料」加入。</p></section>`}
   <div class="minis"><div><b>${rs.length}</b>交通</div><div><b>${c(r=>+!!r.mr)}</b>陪晨興</div><div><b>${c(prayN)}</b>午禱／晚禱</div><div><b>${c(r=>+ateWith(r))}</b>用餐</div><div><b>${c(r=>+!!r.gl)}</b>美地簿</div><div><b>${c(r=>+!!r.pb)}</b>禱告簿</div></div>
   <div class="plgh"><h3>奉獻心願書</h3><button class="btn ghost sm" data-plg="">＋ 新增心願書</button></div>${(()=>{const ks=plgKeys(s);return ks.length?ks.map(k=>{const[t,n]=plgSplit(k);return`<div class="plg"><div class="plgt"><b>${esc(t||'未分期')}${n?'・'+esc(n):''}${t===(s.term||'')?'（本期）':''}</b><button class="btn ghost sm" data-plg="${esc(k)}">編輯</button></div><p>${esc(s.pledges[k])}</p></div>`}).join(''):'<div class="plg"><p style="color:var(--mute)">還沒有心願書，按「＋ 新增心願書」加入。</p></div>'})()}
-  <dl><dt>組別</dt><dd>${GRP[grpOf(s)]}</dd><dt>期別</dt><dd>${esc(s.term||'未分期')}</dd><dt>學校</dt><dd>${esc(s.school||'—')}</dd><dt>科系</dt><dd>${esc(s.dept||'—')}</dd><dt>參訓心願</dt><dd>${esc((s.wish||[]).join('、')||'—')}</dd><dt>陪伴者</dt><dd>${esc(s.by||'—')}</dd><dt>開始接觸</dt><dd>${s.start?esc(md(s.start)):'—'}</dd><dt>聯絡</dt><dd>${esc(s.contact||'—')}</dd></dl>
+  <dl><dt>組別</dt><dd>${GRP[grpOf(s)]}</dd><dt>期別</dt><dd>${esc(s.term||'未分期')}</dd><dt>學校</dt><dd>${esc(s.school||'—')}</dd><dt>科系</dt><dd>${esc(s.dept||'—')}</dd><dt>參訓心願</dt><dd>${esc((s.wish||[]).join('、')||'—')}</dd><dt>活力伴</dt><dd>${esc(s.vp||'—')}</dd><dt>開始接觸</dt><dd>${s.start?esc(md(s.start)):'—'}</dd></dl>
   ${blk('背景',s.bg)}${blk('目標',s.goal)}${blk('其他備註',s.note)}
   <button class="btn ghost sm" id="editS">編輯資料</button>`;
   $('editS').onclick=()=>openSeeker(s.id);
@@ -712,19 +711,18 @@ $('pDel').addEventListener('click',()=>{const c=plgCtx;if(!c||!c.key)return;cons
   if($('pDel').dataset.sure!=='1'){$('pDel').dataset.sure='1';$('pDel').textContent='再按一次刪除';setTimeout(()=>{$('pDel').dataset.sure='';$('pDel').textContent='刪除這份'},3000);return}
   const old={...s.pledges},pl={...s.pledges};delete pl[c.key];closeOv();put('s',{...s,pledges:pl});toast('已刪除這份心願書',()=>put('s',{...S.seekers[c.sid],pledges:old}));});
 function openSeeker(id){
-  rTerms();const c=curTerm(),s=id?S.seekers[id]:{name:'',call:'',by:lastBy,start:today(),stage:0,contact:'',note:'',term:c==='-'?'':c,grp:st.grp};
+  rTerms();const c=curTerm(),s=id?S.seekers[id]:{name:'',call:'',vp:'',start:today(),stage:0,note:'',term:c==='-'?'':c,grp:st.grp};
   editing={kind:'s',id:id||null};
   $('sTitle').textContent=id?'編輯學員':'新增學員';
-  $('sName').value=s.name||'';$('sBy').value=s.by||'';$('sStart').value=s.start||'';$('sContact').value=s.contact||'';$('sSchool').value=s.school||'';$('sDept').value=s.dept||'';document.querySelectorAll('#sWish input').forEach(c=>c.checked=(s.wish||[]).includes(c.value));$('sNote').value=s.note||'';$('sPray').value=s.pray||'';$('sBg').value=s.bg||'';$('sGoal').value=s.goal||'';$('sTerm').value=s.term||'';$('sGrp').value=grpOf(s);
+  $('sName').value=s.name||'';$('sVp').value=s.vp||'';$('sStart').value=s.start||'';$('sSchool').value=s.school||'';$('sDept').value=s.dept||'';document.querySelectorAll('#sWish input').forEach(c=>c.checked=(s.wish||[]).includes(c.value));$('sNote').value=s.note||'';$('sPray').value=s.pray||'';$('sBg').value=s.bg||'';$('sGoal').value=s.goal||'';$('sTerm').value=s.term||'';$('sGrp').value=grpOf(s);
   $('sDel').hidden=!id;openOv('ovSeeker');
 }
 
 $('fSeeker').addEventListener('submit',e=>{e.preventDefault();
   const id=editing?.id||uid(),old=S.seekers[id]||{};
-  const s={...old,id,name:$('sName').value.trim(),by:$('sBy').value.trim(),start:$('sStart').value,contact:$('sContact').value.trim(),school:$('sSchool').value.trim(),dept:$('sDept').value.trim(),wish:[...document.querySelectorAll('#sWish input:checked')].map(c=>c.value),note:$('sNote').value.trim(),pray:$('sPray').value.trim(),bg:$('sBg').value.trim(),goal:$('sGoal').value.trim(),term:$('sTerm').value.trim(),grp:$('sGrp').value,ts:old.ts||Date.now()};
+  const s={...old,id,name:$('sName').value.trim(),vp:$('sVp').value.trim(),start:$('sStart').value,school:$('sSchool').value.trim(),dept:$('sDept').value.trim(),wish:[...document.querySelectorAll('#sWish input:checked')].map(c=>c.value),note:$('sNote').value.trim(),pray:$('sPray').value.trim(),bg:$('sBg').value.trim(),goal:$('sGoal').value.trim(),term:$('sTerm').value.trim(),grp:$('sGrp').value,ts:old.ts||Date.now()};
   if(!s.name)return;
   s.pledges={...(old.pledges||{})};
-  if(s.by)lastBy=s.by;
   const isNew=!editing?.id;closeOv();put('s',s);toast(isNew?'已新增 '+s.name:'已更新');
 });
 $('sDel').onclick=()=>{const id=editing.id,s=S.seekers[id],rs=recsOf(id);closeOv();
@@ -791,8 +789,8 @@ function toast(m,undo){clearTimeout(tt);$('tMsg').textContent=m;const u=$('tUndo
 /* ---------- export ---------- */
 function csv(){
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const head=['日期','組別','學員','期別','學校','科系','參訓心願','奉獻心願書（該期）','陪伴者','交通方式','陪晨興','午禱／晚禱','用餐','美地簿','禱告簿','週一美地展','上課紀錄','開展情形','下次約定／代禱'];
-  const rows=Object.values(S.recs).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>{const s=S.seekers[r.who]||{};return[r.date,GRP[grpOf(s)],s.name,s.term||'',s.school||'',s.dept||'',(s.wish||[]).join('、'),plgOf(s,s.term),r.by,r.way,r.mr?'✓':'',r.pray,r.meal?'✓':'',r.gl?'✓':'',r.pb?'✓':'',r.glS,r.cls,r.open,r.next]});
+  const head=['日期','組別','學員','期別','學校','科系','參訓心願','活力伴','奉獻心願書（該期）','陪伴者','交通方式','陪晨興','午禱／晚禱','用餐','美地簿','禱告簿','週一美地展','上課紀錄','開展情形','下次約定／代禱'];
+  const rows=Object.values(S.recs).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>{const s=S.seekers[r.who]||{};return[r.date,GRP[grpOf(s)],s.name,s.term||'',s.school||'',s.dept||'',(s.wish||[]).join('、'),s.vp||'',plgOf(s,s.term),r.by,r.way,r.mr?'✓':'',r.pray,r.meal?'✓':'',r.gl?'✓':'',r.pb?'✓':'',r.glS,r.cls,r.open,r.next]});
   return [head,...rows].map(r=>r.map(q).join(',')).join('\n');
 }
 const IN_CLAUDE=!!window.claude?.use;
