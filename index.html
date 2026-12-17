@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>學員進程</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#a46a52">
+<meta name="apple-mobile-web-app-title" content="學員進程">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#faf7f2;color:#3d2e26;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+img{width:120px;height:120px;border-radius:28px;box-shadow:0 6px 20px #a46a5233}
+h1{font-size:22px;margin:20px 0 6px;font-weight:700}
+p{color:#8c8178;font-size:15px;line-height:1.7;margin:0 0 22px}
+a.btn{display:inline-block;background:#a46a52;color:#fff;text-decoration:none;font-size:17px;font-weight:700;padding:14px 28px;border-radius:14px}
+.tip{margin-top:28px;font-size:13px;color:#a09588}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon-512.png" alt="">
+  <h1>學員進程交通進度</h1>
+  <p id="msg">正在打開…</p>
+  <a class="btn" id="go" href="https://claude.ai/artifact/McnAebgt6YcPMFGf2VFB4p">打開工具</a>
+  <div class="tip" id="tip">第一次使用請先登入 Claude 帳號</div>
+</main>
+<script>
+// 從主畫面打開時直接轉到工具；加入主畫面時（網址帶 #stay）停在這頁
+const u=document.getElementById('go').href;
+if(location.hash!=='#stay'){setTimeout(()=>location.replace(u),300)}
+else{document.getElementById('msg').textContent='按「分享」→「加入主畫面」，就會有標靶圖示。';}
+</script>
+</body>
+</html>
