@@ -71,6 +71,7 @@ tbody tr:hover{background:var(--soft)}
 .stage{display:inline-block;font-size:13px;padding:2px 10px;border-radius:20px;background:var(--soft);color:var(--main);font-weight:700}
 .empty{padding:40px 20px;text-align:center;color:var(--mute)}
 .empty h3{color:var(--ink);margin:0 0 6px;font-size:20px}
+#outBox{display:flex;max-width:100%}#outBox button{flex:1 1 auto;white-space:nowrap;padding:8px 12px}@media (max-width:520px){#outBox button{padding:8px 6px;font-size:14px}}
 .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-bottom:24px}.wallh{margin:0;font-size:22px}
 .wcard.saved{border-top-color:var(--sv);background:color-mix(in srgb,var(--sv) 9%,var(--card));border-color:color-mix(in srgb,var(--sv) 45%,var(--line))}.wcard.saved:hover{border-top-color:var(--sv)}
 .wcard .whd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}.wcard .whd h3{margin:0}.care{font-size:13px;color:var(--mute)}.svb{font-size:13px;font-weight:600;color:#fff;background:var(--sv);border-radius:20px;padding:2px 10px}
@@ -229,10 +230,10 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
 <main class="wrap">
   <div class="termbar" id="termbar"><label for="term">期別</label><select class="search" id="term" style="max-width:220px"></select><span class="tmeta" id="termDates"></span><button class="btn ghost sm" id="setDates">設定學期日期</button><button class="btn ghost sm" id="newTerm">移到下一期 ›</button><span class="tmeta" id="termMeta"></span><span class="grad" id="grad"></span></div>
   <section id="vWall" hidden>
-    <div class="grp" id="outBox" role="group" aria-label="開展隊"><button id="obWall" aria-pressed="true">代禱牆</button><button id="obStu" aria-pressed="false">開展隊學員</button></div>
+    <div class="grp" id="outBox" role="group" aria-label="開展隊"><button id="obLife" aria-pressed="false">生活組事奉名單</button><button id="obWall" aria-pressed="true">開展隊學員名單</button><button id="obStu" aria-pressed="false">開展隊學員</button></div>
     <div id="plPane">
       <div class="bar">
-        <div><h2 class="wallh">開展隊代禱牆</h2><span class="tmeta">名單不分學期，會一直延續下去</span></div>
+        <div><h2 class="wallh" id="plH">開展隊學員代禱名單</h2><span class="tmeta">名單不分學期，會一直延續下去</span></div>
         <span class="grow"></span>
         <select class="search" id="plCare" style="max-width:200px" aria-label="主要照顧者"></select>
         <button class="btn ghost" id="plMove">轉交名單</button>
@@ -839,28 +840,30 @@ $('fRec').addEventListener('submit',e=>{e.preventDefault();
 
 /* ---------- 開展隊代禱牆 ---------- */
 st.ob='wall';st.care='';
-const cares=()=>[...new Set(Object.values(S.pl).map(x=>x.by).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
-function careList(){const n=new Set([...seekers().map(s=>s.name),...cares()]);$('careNames').innerHTML=[...n].filter(Boolean).map(x=>`<option value="${esc(x)}">`).join('')}
+const PLN={life:'生活組事奉代禱名單',out:'開展隊學員代禱名單'};const pk=()=>st.ob==='life'?'life':'out';const lOf=x=>x.list==='life'?'life':'out';
+const plAll=()=>Object.values(S.pl).filter(x=>lOf(x)===pk());
+const cares=()=>[...new Set(plAll().map(x=>x.by).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+function careList(){const n=new Set([...seekers().filter(s=>grpOf(s)===pk()).map(s=>s.name),...cares()]);$('careNames').innerHTML=[...n].filter(Boolean).map(x=>`<option value="${esc(x)}">`).join('')}
 function rOut(){
-  $('obWall').setAttribute('aria-pressed',st.ob==='wall');$('obStu').setAttribute('aria-pressed',st.ob==='stu');
-  $('plPane').hidden=st.ob!=='wall';$('stuPane').hidden=st.ob==='wall';
-  if(st.ob==='wall')rPl();else rWall();
+  $('obLife').setAttribute('aria-pressed',st.ob==='life');$('obWall').setAttribute('aria-pressed',st.ob==='wall');$('obStu').setAttribute('aria-pressed',st.ob==='stu');
+  $('plPane').hidden=st.ob==='stu';$('stuPane').hidden=st.ob!=='stu';
+  if(st.ob==='stu')rWall();else rPl();
 }
-$('obWall').onclick=()=>{st.ob='wall';rOut()};$('obStu').onclick=()=>{st.ob='stu';rOut()};
+$('obWall').onclick=()=>{st.ob='wall';st.care='';rOut()};$('obLife').onclick=()=>{st.ob='life';st.care='';rOut()};$('obStu').onclick=()=>{st.ob='stu';rOut()};
 function rPl(){
   const cs=cares();if(st.care&&!cs.includes(st.care))st.care='';
   $('plCare').innerHTML='<option value="">全部照顧者</option>'+cs.map(c=>`<option${c===st.care?' selected':''}>${esc(c)}</option>`).join('');
-  const all=Object.values(S.pl),l=all.filter(x=>!st.care||x.by===st.care).sort((a,b)=>(!!a.saved-!!b.saved)||(a.by||'').localeCompare(b.by||'','zh-Hant')||(a.name||'').localeCompare(b.name||'','zh-Hant'));
+  $('plH').textContent=PLN[pk()];const all=plAll(),l=all.filter(x=>!st.care||x.by===st.care).sort((a,b)=>(!!a.saved-!!b.saved)||(a.by||'').localeCompare(b.by||'','zh-Hant')||(a.name||'').localeCompare(b.name||'','zh-Hant'));
   const n=f=>l.filter(f).length;
   $('plSum').innerHTML=l.length?`<div><b>${l.length}</b>位代禱對象</div><div class="sv"><b>${n(x=>x.saved)}</b>位已得救</div><div><b>${n(x=>x.read)}</b>讀過經</div><div><b>${n(x=>x.grp)}</b>進入排</div><div><b>${n(x=>x.lord)}</b>進主日</div><div><b>${n(x=>x.hand)}</b>已交接</div>`:'';
   const tk=(on,txt)=>`<span${on?' class="on"':''}>${txt}</span>`;
-  $('plList').innerHTML=l.length?l.map(x=>`<button class="wcard${x.saved?' saved':''}" data-pl="${esc(x.id)}"><div class="whd"><h3>${esc(x.name)}</h3>${x.saved?`<span class="svb">已得救 ${esc(md(x.saved))}</span>`:''}</div><div class="care">照顧者：${esc(x.by||'—')}</div><div class="wsec"><b>代禱情況</b><p${x.note?'':' class="no"'}>${esc(x.note||'還沒有寫')}</p></div><div class="ticks">${tk(x.read,'讀過經')}<span class="n">家聚會 <b>${+x.hm||0}</b> 次</span>${tk(x.grp,'進入排')}${tk(x.lord,'進主日')}${tk(x.hand,'交接給學生')}${x.saved?tk(x.func,'盡功用'):''}</div></button>`).join(''):`<div class="empty"><h3>${st.care?esc(st.care)+' 還沒有代禱對象':'代禱牆還沒有名單'}</h3><p>按「新增代禱對象」開始，每一位都要填主要照顧者。</p></div>`;
+  $('plList').innerHTML=l.length?l.map(x=>`<button class="wcard${x.saved?' saved':''}" data-pl="${esc(x.id)}"><div class="whd"><h3>${esc(x.name)}</h3>${x.saved?`<span class="svb">已得救 ${esc(md(x.saved))}</span>`:''}</div><div class="care">照顧者：${esc(x.by||'—')}</div><div class="wsec"><b>代禱情況</b><p${x.note?'':' class="no"'}>${esc(x.note||'還沒有寫')}</p></div><div class="ticks">${tk(x.read,'讀過經')}<span class="n">家聚會 <b>${+x.hm||0}</b> 次</span>${tk(x.grp,'進入排')}${tk(x.lord,'進主日')}${tk(x.hand,'交接給學生')}${x.saved?tk(x.func,'盡功用'):''}</div></button>`).join(''):`<div class="empty"><h3>${st.care?esc(st.care)+' 還沒有代禱對象':PLN[pk()]+'還沒有名單'}</h3><p>按「新增代禱對象」開始，每一位都要填主要照顧者。</p></div>`;
 }
 $('plCare').onchange=e=>{st.care=e.target.value;rPl()};
 const funcSync=()=>{const ok=!!$('plSaved').value;$('plFunc').disabled=!ok;if(!ok)$('plFunc').checked=false;$('plFuncHint').hidden=ok;$('plFuncL').style.opacity=ok?1:.5};
 $('plSaved').addEventListener('input',funcSync);$('plSaved').addEventListener('change',funcSync);
 function openPl(id){
-  const x=id?S.pl[id]:{by:st.care||''};editing={kind:'pl',id:id||null};careList();
+  const x=id?S.pl[id]:{by:st.care||'',list:pk()};editing={kind:'pl',id:id||null};careList();
   $('plTitle').textContent=id?'編輯 '+x.name:'新增代禱對象';
   $('plName').value=x.name||'';$('plBy').value=x.by||'';$('plNote').value=x.note||'';
   $('plRead').checked=!!x.read;$('plGrp').checked=!!x.grp;$('plLord').checked=!!x.lord;$('plHand').checked=!!x.hand;
@@ -871,17 +874,17 @@ $('addPl').onclick=()=>openPl();
 $('plList').onclick=e=>{const b=e.target.closest('[data-pl]');if(b)openPl(b.dataset.pl)};
 $('fPl').addEventListener('submit',e=>{e.preventDefault();
   const id=editing?.id||uid(),old=S.pl[id]||{},isNew=!editing?.id,sv=$('plSaved').value;
-  const x={...old,id,name:$('plName').value.trim(),by:$('plBy').value.trim(),note:$('plNote').value.trim(),read:$('plRead').checked,grp:$('plGrp').checked,lord:$('plLord').checked,hand:$('plHand').checked,hm:Math.max(0,parseInt($('plHm').value,10)||0),saved:sv,func:!!sv&&$('plFunc').checked,ts:old.ts||Date.now()};
+  const x={...old,id,list:old.list||pk(),name:$('plName').value.trim(),by:$('plBy').value.trim(),note:$('plNote').value.trim(),read:$('plRead').checked,grp:$('plGrp').checked,lord:$('plLord').checked,hand:$('plHand').checked,hm:Math.max(0,parseInt($('plHm').value,10)||0),saved:sv,func:!!sv&&$('plFunc').checked,ts:old.ts||Date.now()};
   closeOv();put('p',x);toast(isNew?'已新增 '+x.name:(sv&&!old.saved?'讚美主！'+x.name+' 得救了':'已更新 '+x.name));
 });
 $('plDel').onclick=()=>{const x=S.pl[editing.id];closeOv();del('p',x.id);toast('已刪除 '+x.name,()=>put('p',x))};
 $('plMove').onclick=()=>{const cs=cares();if(!cs.length){toast('還沒有任何名單可以轉交');return}
   careList();$('mvFrom').innerHTML=cs.map(c=>`<option${c===st.care?' selected':''}>${esc(c)}</option>`).join('');$('mvTo').value='';mvInfo();editing={kind:'mv'};openOv('ovMove')};
-const mvInfo=()=>{const f=$('mvFrom').value;$('mvInfo').textContent=f?`${f} 的名單共 ${Object.values(S.pl).filter(x=>x.by===f).length} 位，會全部轉給新的照顧者。`:''};
+const mvInfo=()=>{const f=$('mvFrom').value;$('mvInfo').textContent=f?`${f} 的名單共 ${plAll().filter(x=>x.by===f).length} 位，會全部轉給新的照顧者。`:''};
 $('mvFrom').onchange=mvInfo;
 $('fMove').addEventListener('submit',e=>{e.preventDefault();
   const f=$('mvFrom').value,to=$('mvTo').value.trim();if(!to||to===f){toast('請填另一位照顧者');return}
-  const l=Object.values(S.pl).filter(x=>x.by===f);closeOv();
+  const l=plAll().filter(x=>x.by===f);closeOv();
   l.forEach(x=>put('p',{...x,by:to,prev:[...(x.prev||[]),f]}));st.care=to;rPl();
   toast(`已把 ${l.length} 位從 ${f} 轉交給 ${to}`,()=>l.forEach(x=>put('p',x)));
 });
