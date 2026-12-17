@@ -511,6 +511,10 @@ let st={view:'week',cm:today().slice(0,7),cday:'',cmode:'month',tw:ymd(monday(ne
 let db=null,base=null,live=false,lastBy='';
 const LK='seeker-tracker-v1';
 
+/* 用餐次數：有勾「用餐」或「家聚會」都算一次 */
+const ateWith=r=>!!(r.meal||r.hm);
+/* 家聚會次數：有勾「家聚會」或有午禱／晚禱都算一次 */
+const metWith=r=>!!(r.hm||r.pray);
 /* ---------- storage ---------- */
 function cacheSave(){try{localStorage.setItem(LK,JSON.stringify({s:S.seekers,r:S.recs,e:S.events,t:S.tt,rm:S.rem,by:lastBy,x:st.extra,td:S.td}))}catch(e){}}
 function cacheLoad(){try{const o=JSON.parse(localStorage.getItem(LK)||'null');if(o){S.seekers=o.s||{};S.recs=o.r||{};S.events=o.e||{};S.tt=o.t||{};S.rem=o.rm||{};lastBy=o.by||'';if(Array.isArray(o.x))st.extra=[...new Set([...st.extra,...o.x])];if(o.td)S.td={...S.td,...o.td};for(const k in S.seekers){const n=norm(S.seekers[k]);if(n)S.seekers[k]=n}flushTalk(false)}}catch(e){}}
@@ -611,7 +615,7 @@ function rWeek(){
   const list=roster(),ids=new Set(list.map(s=>s.id));
   const wr=Object.values(S.recs).filter(r=>r.date>=A&&r.date<=B&&ids.has(r.who));
   const sum=(f)=>wr.reduce((n,r)=>n+f(r),0);
-  const stats=[['交通',wr.length,'big'],['家聚會',sum(r=>+!!r.hm)],['陪晨興',sum(r=>+!!r.mr)],['午禱／晚禱',sum(prayN)],['用餐',sum(r=>+!!r.meal)],['美地簿',sum(r=>+!!r.gl)],['禱告簿',sum(r=>+!!r.pb)]];
+  const stats=[['交通',wr.length,'big'],['家聚會',sum(r=>+metWith(r))],['陪晨興',sum(r=>+!!r.mr)],['午禱／晚禱',sum(prayN)],['用餐',sum(r=>+ateWith(r))],['美地簿',sum(r=>+!!r.gl)],['禱告簿',sum(r=>+!!r.pb)]];
   $('wStats').innerHTML=stats.map(([l,n,c])=>`<div class="stat ${c||''}"><b>${n}</b><span>${l}${c?'（本週次數）':''}</span></div>`).join('');
   rRemind(list,b);
   if(!list.length&&seekers().some(s=>grpOf(s)===st.grp)){$('wTable').innerHTML=`<div class="empty"><h3>這一期還沒有學員</h3><p>新增學員，或在上方切換期別。</p></div>`;return}
@@ -621,7 +625,7 @@ function rWeek(){
     const rs=wr.filter(r=>r.who===s.id).sort((x,y)=>y.date.localeCompare(x.date));
     const c=f=>rs.reduce((n,r)=>n+f(r),0);
     const last=rs.find(r=>r.open);
-    return `<tr data-id="${esc(s.id)}"><td><button class="nm" data-id="${esc(s.id)}">${esc(s.name)}</button></td><td>${d(rs.length,1)}</td><td>${d(c(r=>+!!r.hm))}</td><td>${d(c(r=>+!!r.mr))}</td><td>${d(c(prayN))}</td><td>${d(c(r=>+!!r.meal))}</td><td>${d(c(r=>+!!r.gl))}</td><td>${d(c(r=>+!!r.pb))}</td><td class="note">${last?esc(last.open):(rs.length?'':'這週還沒交通')}</td></tr>`}).join('')}</tbody></table></div>`;
+    return `<tr data-id="${esc(s.id)}"><td><button class="nm" data-id="${esc(s.id)}">${esc(s.name)}</button></td><td>${d(rs.length,1)}</td><td>${d(c(r=>+metWith(r)))}</td><td>${d(c(r=>+!!r.mr))}</td><td>${d(c(prayN))}</td><td>${d(c(r=>+ateWith(r)))}</td><td>${d(c(r=>+!!r.gl))}</td><td>${d(c(r=>+!!r.pb))}</td><td class="note">${last?esc(last.open):(rs.length?'':'這週還沒交通')}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function rRemind(list,end){
   if(list.length<2){$('wRemind').innerHTML='';return}
@@ -632,7 +636,7 @@ function rRemind(list,end){
     const avg=n.reduce((t,x)=>t+x.c,0)/n.length;
     const low=n.filter(x=>x.c<avg).sort((x,y)=>x.c-y.c);
     return `<div class="rm"><h3>${title}偏少</h3><div class="avg">近 4 週（${esc(md(A))}–${esc(md(B))}）本期平均 ${avg.toFixed(1)} 次</div>${low.length?`<div class="ppl">${low.map(x=>`<button data-id="${esc(x.s.id)}">${esc(x.s.name)} <b>${x.c}</b></button>`).join('')}</div>`:'<div class="ok">大家都在平均以上</div>'}</div>`};
-  $('wRemind').innerHTML=box('家聚會',r=>r.hm)+box('用餐',r=>r.meal);
+  $('wRemind').innerHTML=box('家聚會',metWith)+box('用餐',ateWith);
 }
 function rPeople(){
   
@@ -648,7 +652,7 @@ function rOne(){
   const blk=(t,v,cls)=>v?`<section class="sblk ${cls||''}"><h3>${t}</h3><p>${esc(v)}</p></section>`:'';
   $('oInfo').innerHTML=`<h2>${esc(s.name)}</h2>
   ${s.pray?blk('特別代禱',s.pray,'pray'):`<section class="sblk pray empty"><h3>特別代禱</h3><p>還沒有寫，按「編輯資料」加入。</p></section>`}
-  <div class="minis"><div><b>${rs.length}</b>交通</div><div><b>${c(r=>+!!r.hm)}</b>家聚會</div><div><b>${c(r=>+!!r.mr)}</b>陪晨興</div><div><b>${c(prayN)}</b>午禱／晚禱</div><div><b>${c(r=>+!!r.meal)}</b>用餐</div><div><b>${c(r=>+!!r.gl)}</b>美地簿</div><div><b>${c(r=>+!!r.pb)}</b>禱告簿</div></div>
+  <div class="minis"><div><b>${rs.length}</b>交通</div><div><b>${c(r=>+metWith(r))}</b>家聚會</div><div><b>${c(r=>+!!r.mr)}</b>陪晨興</div><div><b>${c(prayN)}</b>午禱／晚禱</div><div><b>${c(r=>+ateWith(r))}</b>用餐</div><div><b>${c(r=>+!!r.gl)}</b>美地簿</div><div><b>${c(r=>+!!r.pb)}</b>禱告簿</div></div>
   <h3 style="margin:16px 0 0;font-size:17px">奉獻心願書</h3>${(()=>{const ks=Object.keys(s.pledges||{}).filter(k=>s.pledges[k]).sort((a,b)=>a===(s.term||'')?-1:b===(s.term||'')?1:byNum(a,b));return ks.length?ks.map(k=>`<div class="plg"><b>${esc(k||'未分期')}${k===(s.term||'')?'（本期）':''}</b><p>${esc(s.pledges[k])}</p></div>`).join(''):'<div class="plg"><p style="color:var(--mute)">還沒有填寫，按「編輯資料」加入。</p></div>'})()}
   <dl><dt>組別</dt><dd>${GRP[grpOf(s)]}</dd><dt>期別</dt><dd>${esc(s.term||'未分期')}</dd><dt>學校</dt><dd>${esc(s.school||'—')}</dd><dt>科系</dt><dd>${esc(s.dept||'—')}</dd><dt>參訓心願</dt><dd>${esc((s.wish||[]).join('、')||'—')}</dd><dt>陪伴者</dt><dd>${esc(s.by||'—')}</dd><dt>開始接觸</dt><dd>${s.start?esc(md(s.start)):'—'}</dd><dt>聯絡</dt><dd>${esc(s.contact||'—')}</dd></dl>
   ${blk('背景',s.bg)}${blk('目標',s.goal)}${blk('其他備註',s.note)}
