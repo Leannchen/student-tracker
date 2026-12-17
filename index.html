@@ -71,6 +71,8 @@ tbody tr:hover{background:var(--soft)}
 .stage{display:inline-block;font-size:13px;padding:2px 10px;border-radius:20px;background:var(--soft);color:var(--main);font-weight:700}
 .empty{padding:40px 20px;text-align:center;color:var(--mute)}
 .empty h3{color:var(--ink);margin:0 0 6px;font-size:20px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-bottom:24px}.wallh{margin:0;font-size:22px}
+.wcard{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--honey);border-radius:18px;padding:16px;text-align:start;display:block;width:100%;cursor:pointer;color:var(--ink)}.wcard:hover{border-top-color:var(--main)}.wcard h3{margin:0 0 8px;font-family:var(--serif);font-size:20px}.wsec{margin-top:10px}.wsec b{display:block;font-size:13px;color:var(--main);font-weight:600}.wsec p{margin:2px 0 0;white-space:pre-wrap;line-height:1.6;font-size:15px}.wsec p.no{color:var(--mute)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-bottom:24px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:start;display:block;width:100%}
 .card h3{margin:0;font-size:19px}
@@ -212,7 +214,7 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
     <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="30" cy="34" r="26" fill="var(--honey)"/><circle cx="30" cy="34" r="17" fill="none" stroke="var(--main)" stroke-width="4"/><circle cx="30" cy="34" r="7" fill="var(--main)"/><path d="M30 34 L56 8" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/><path d="M56 8 l-1.5 8 M56 8 l-8 1.5" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/></svg>學員進程交通進度</h1>
     <p>每一次陪伴都記下來：晨興、禱告、用餐、美地簿、禱告簿，與開展情形。</p>
     <div class="grp" id="grpBox" role="group" aria-label="組別"><button id="gLife" aria-pressed="true">生活組學員</button><button id="gOut" aria-pressed="false">開展隊學員</button></div>
-    <nav>
+    <nav id="navBar">
       <button id="tabWeek" aria-current="true">每週總覽</button>
       <button id="tabPeople" aria-current="false">學員</button>
       <button id="tabOne" aria-current="false" hidden>個人記錄</button>
@@ -222,6 +224,14 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
 
 <main class="wrap">
   <div class="termbar" id="termbar"><label for="term">期別</label><select class="search" id="term" style="max-width:220px"></select><span class="tmeta" id="termDates"></span><button class="btn ghost sm" id="setDates">設定學期日期</button><button class="btn ghost sm" id="newTerm">移到下一期 ›</button><span class="tmeta" id="termMeta"></span><span class="grad" id="grad"></span></div>
+  <section id="vWall" hidden>
+    <div class="bar">
+      <div><h2 class="wallh">開展隊代禱牆</h2><span class="tmeta" id="wallMeta"></span></div>
+      <span class="grow"></span>
+      <button class="btn hon" id="addOut">＋ 新增開展隊學員</button>
+    </div>
+    <div class="wall" id="wallList"></div>
+  </section>
   <section id="vWeek">
     <div class="bar">
       <div class="wk"><button id="wPrev" aria-label="上一週">‹</button><span id="wLabel"></span><button id="wNext" aria-label="下一週">›</button></div>
@@ -317,6 +327,20 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
 </div>
 
 <!-- 交通記錄表單 -->
+<div class="ov" id="ovOut" role="dialog" aria-modal="true" aria-labelledby="oTitle">
+  <form class="md" id="fOut">
+    <h2 id="oTitle">新增開展隊學員</h2>
+    <div class="f"><label for="oName">名字</label><input id="oName" required autocomplete="off"></div>
+    <div class="f"><label for="oBrk">需突破的點</label><textarea id="oBrk"></textarea></div>
+    <div class="f"><label for="oPtn">跟同伴配搭的近況</label><textarea id="oPtn"></textarea></div>
+    <div class="mf">
+      <button type="button" class="btn ghost left" id="oDel" hidden>刪除這位</button>
+      <button type="button" class="btn ghost" data-close>取消</button>
+      <button class="btn pri" type="submit">儲存</button>
+    </div>
+  </form>
+</div>
+
 <div class="ov" id="ovRec" role="dialog" aria-modal="true" aria-labelledby="rTitle">
   <form class="md" id="fRec">
     <h2 id="rTitle">新增交通記錄</h2>
@@ -619,6 +643,8 @@ function show(v){
 }
 function render(){
   $('gLife').setAttribute('aria-pressed',st.grp==='life');$('gOut').setAttribute('aria-pressed',st.grp==='out');
+  const out=st.grp==='out';$('vWall').hidden=!out;$('navBar').hidden=out;
+  if(out){['vWeek','vPeople','vOne'].forEach(i=>$(i).hidden=true);$('termbar').hidden=true;rWall();return}
   rTerms();
   if(st.view==='cal')st.view='week'; // 行事曆已移到獨立網頁
   if(st.view==='week')rWeek();else if(st.view==='people')rPeople();else rOne();
@@ -751,6 +777,31 @@ $('fRec').addEventListener('submit',e=>{e.preventDefault();
   const isNew=!editing?.id;closeOv();put('r',r);
   toast(isNew?'已記下 '+(s?.name||'')+' 的交通':'已更新記錄');
 });
+
+/* ---------- 開展隊代禱牆 ---------- */
+function rWall(){
+  const l=seekers().filter(s=>grpOf(s)==='out');
+  $('wallMeta').textContent=l.length?`${l.length} 位，一起為他們禱告`:'';
+  const sec=(h,v)=>`<div class="wsec"><b>${h}</b><p${v?'':' class="no"'}>${esc(v||'還沒有寫')}</p></div>`;
+  $('wallList').innerHTML=l.length?l.map(s=>`<button class="wcard" data-out="${esc(s.id)}"><h3>${esc(s.name)}</h3>${sec('需突破的點',s.brk)}${sec('跟同伴配搭的近況',s.ptn)}</button>`).join(''):'<div class="empty"><h3>開展隊還沒有學員</h3><p>按「新增開展隊學員」開始。</p></div>';
+}
+function openOut(id){
+  const s=id?S.seekers[id]:{};editing={kind:'o',id:id||null};
+  $('oTitle').textContent=id?'編輯 '+s.name:'新增開展隊學員';
+  $('oName').value=s.name||'';$('oBrk').value=s.brk||'';$('oPtn').value=s.ptn||'';
+  $('oDel').hidden=!id;openOv('ovOut');
+}
+$('addOut').onclick=()=>openOut();
+$('wallList').onclick=e=>{const b=e.target.closest('[data-out]');if(b)openOut(b.dataset.out)};
+$('fOut').addEventListener('submit',e=>{e.preventDefault();
+  const id=editing?.id||uid(),old=S.seekers[id]||{},isNew=!editing?.id,c=curTerm();
+  const s={...old,id,name:$('oName').value.trim(),brk:$('oBrk').value.trim(),ptn:$('oPtn').value.trim(),grp:'out',term:old.term||(c==='-'?'':c),ts:old.ts||Date.now()};
+  closeOv();put('s',s);toast(isNew?'已新增 '+s.name:'已更新 '+s.name);
+});
+$('oDel').onclick=()=>{const id=editing.id,s=S.seekers[id],rs=recsOf(id);closeOv();
+  del('s',id);rs.forEach(r=>del('r',r.id));
+  toast(`已刪除 ${s.name}`,()=>{put('s',s);rs.forEach(r=>put('r',r))});
+};
 
 /* ---------- terms ---------- */
 const setGrp=g=>{st.grp=g;if(st.view==='one')st.view='week';show(st.view)};
