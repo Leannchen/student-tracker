@@ -74,6 +74,7 @@ tbody tr:hover{background:var(--soft)}
 #outBox{display:flex;max-width:100%}#outBox button{flex:1 1 auto;white-space:nowrap;padding:8px 12px}@media (max-width:520px){#outBox button{padding:8px 6px;font-size:14px}}
 #oPast{margin:6px 0 4px;font-size:14px}#oPast summary{cursor:pointer;color:var(--main)}.past{background:var(--soft);border-radius:12px;padding:8px 12px;margin-top:8px}.past b{color:var(--berry)}.past p{margin:2px 0 0;white-space:pre-wrap}.tchips{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}.tchips span{font-size:12px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;color:var(--mute)}
 .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-bottom:24px}.wallh{margin:0;font-size:22px}
+.wcard.lost{border:2px solid #c0573f;border-top:4px solid #c0573f;background:#fdf3f0}.lostb{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:#c0573f;border-radius:20px;padding:1px 10px;margin-bottom:6px}
 .wcard.saved{border-top-color:var(--sv);background:color-mix(in srgb,var(--sv) 9%,var(--card));border-color:color-mix(in srgb,var(--sv) 45%,var(--line))}.wcard.saved:hover{border-top-color:var(--sv)}
 .wcard .whd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}.wcard .whd h3{margin:0}.care{font-size:13px;color:var(--mute)}.svb{font-size:13px;font-weight:600;color:#fff;background:var(--sv);border-radius:20px;padding:2px 10px}
 .ticks{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.ticks span{font-size:13px;border-radius:20px;padding:3px 10px;background:var(--soft);color:var(--mute)}.ticks span.on{background:color-mix(in srgb,var(--main) 16%,var(--card));color:var(--ink);font-weight:600}.ticks span.on::before{content:'✓ ';color:var(--main)}.ticks span.n b{color:var(--main)}
@@ -415,6 +416,7 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
       <div class="f"><label for="plHm">家聚會次數</label><input id="plHm" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
       <div class="f"><label for="plSaved">得救日期</label><input id="plSaved" type="date"></div>
     </div>
+    <div class="f"><label class="chk" style="display:flex;align-items:center;gap:10px;border:1.5px solid #e0a493;background:#fdf3f0;border-radius:12px;padding:10px 12px;font-weight:600;color:#a3422c"><input type="checkbox" id="plLost" style="width:20px;height:20px;accent-color:#c0573f">已失聯，需迫切代禱</label></div>
     <div class="f"><label>新人</label><div class="tog"><label id="plFuncL"><input type="checkbox" id="plFunc">新人有盡功用</label></div><div class="status" id="plFuncHint" style="margin:4px 0 0">先登記得救日期，才能勾選。</div></div>
     <div class="mf">
       <button type="button" class="btn ghost left" id="plDel" hidden>刪除</button>
@@ -883,7 +885,7 @@ let WL=null,W=[],wAt=0,wErr='';
 function setWL(u){try{const x=new URL(u),k=x.searchParams.get('k');if(!k)return false;WL={api:x.origin+x.pathname,key:k,url:u};return true}catch(e){return false}}
 const lsG=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 setWL(lsG('seeker-wall-link')||'');
-const toEnt=o=>({...(o.priv||{}),id:o.id,list:o.wall==='group'?'life':'out',name:o.name,by:o.by,note:o.note,goals:o.goals||[],done:o.done||[],act:o.act||'',stage:+o.stage||0,ts:o.ts,_w:1});
+const toEnt=o=>({...(o.priv||{}),id:o.id,list:o.wall==='group'?'life':'out',lost:!!o.lost,name:o.name,by:o.by,note:o.note,goals:o.goals||[],done:o.done||[],act:o.act||'',stage:+o.stage||0,ts:o.ts,_w:1});
 async function loadWall(force){if(!WL)return;if(!force&&Date.now()-wAt<20000)return;wAt=Date.now();
   try{const r=await fetch(WL.api+'?a=admin&k='+encodeURIComponent(WL.key)+'&t='+Date.now());const o=await r.json();if(!o.ok)throw o.err;W=o.items.map(toEnt);wErr=''}catch(e){wErr=e==='key'?'管理連結不對，請重新貼上。':'暫時連不上代禱牆，顯示的是上次的資料。'}
   if(st.grp==='out'&&st.ob!=='stu'&&!modal)rPl()}
@@ -893,7 +895,7 @@ const PRIVK=['read','hm','grp','lord','hand','saved','func','prev'];
 const wPost=b=>fetch(WL.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...b,k:WL.key})}).then(r=>r.json()).then(o=>{if(!o.ok)throw o.err;return o});
 async function savePl(x){if(!WL){put('p',x);return}
   const i=W.findIndex(y=>y.id===x.id);if(i>=0)W[i]=x;else W.push(x);rPl();
-  const item={id:x._w?x.id:'',wall:lOf(x)==='life'?'group':'gospel',name:x.name,by:x.by,note:x.note,goals:x.goals||[],done:x.done||[],act:x.act||'',stage:x.stage||0,ts:x.ts};
+  const item={id:x._w?x.id:'',wall:lOf(x)==='life'?'group':'gospel',name:x.name,by:x.by,note:x.note,goals:x.goals||[],done:x.done||[],act:x.act||'',stage:x.stage||0,lost:!!x.lost,ts:x.ts};
   const priv=Object.fromEntries(PRIVK.filter(k=>x[k]!==undefined).map(k=>[k,x[k]]));
   try{const o=await wPost({a:'save',item,priv});x.id=o.id;x._w=1;rPl()}catch(e){toast('沒有存到代禱牆，請再試一次');loadWall(true)}}
 async function delPl(x){if(!WL){del('p',x.id);return}W=W.filter(y=>y.id!==x.id);rPl();
@@ -916,11 +918,11 @@ function rPl(){
   const loc=Object.values(S.pl).filter(x=>lOf(x)===pk()).length;
   $('plWall').innerHTML=WL?`已連結學員代禱牆（${pk()==='life'?'生活組 group':'開展隊 gospel'}），學員填的名單會自動出現。${wErr?`<b style="color:var(--imp)">${esc(wErr)}</b>`:''}${loc?` <button class="btn ghost sm" id="plUp">把這台裝置原本的 ${loc} 位上傳到代禱牆</button>`:''}`:'還沒有連結學員代禱牆；按「連結代禱牆」貼上管理連結。';
   if($('plUp'))$('plUp').onclick=()=>{const l=Object.values(S.pl).filter(x=>lOf(x)===pk());l.forEach(x=>{savePl({...x,_w:0});del('p',x.id)});toast(`已上傳 ${l.length} 位`)};
-  $('plH').textContent=PLN[pk()];const all=plAll(),l=all.filter(x=>!st.care||x.by===st.care).sort((a,b)=>(!!a.saved-!!b.saved)||(a.by||'').localeCompare(b.by||'','zh-Hant')||(a.name||'').localeCompare(b.name||'','zh-Hant'));
+  $('plH').textContent=PLN[pk()];const all=plAll(),l=all.filter(x=>!st.care||x.by===st.care).sort((a,b)=>(!!b.lost-!!a.lost)||(!!a.saved-!!b.saved)||(a.by||'').localeCompare(b.by||'','zh-Hant')||(a.name||'').localeCompare(b.name||'','zh-Hant'));
   const n=f=>l.filter(f).length;
-  $('plSum').innerHTML=l.length?`<div><b>${l.length}</b>位代禱對象</div><div class="sv"><b>${n(x=>x.saved)}</b>位已得救</div><div><b>${n(x=>x.read)}</b>讀過經</div><div><b>${n(x=>x.grp)}</b>進入排</div><div><b>${n(x=>x.lord)}</b>進主日</div><div><b>${n(x=>x.hand)}</b>已交接</div>`:'';
+  $('plSum').innerHTML=l.length?`<div><b>${l.length}</b>位代禱對象</div><div class="sv"><b>${n(x=>x.saved)}</b>位已得救</div>${n(x=>x.lost)?`<div style="border-color:#e0a493;color:#a3422c"><b style="color:#c0573f">${n(x=>x.lost)}</b>位已失聯</div>`:''}<div><b>${n(x=>x.read)}</b>讀過經</div><div><b>${n(x=>x.grp)}</b>進入排</div><div><b>${n(x=>x.lord)}</b>進主日</div><div><b>${n(x=>x.hand)}</b>已交接</div>`:'';
   const tk=(on,txt)=>`<span${on?' class="on"':''}>${txt}</span>`;
-  $('plList').innerHTML=l.length?l.map(x=>`<button class="wcard${x.saved?' saved':''}" data-pl="${esc(x.id)}"><div class="whd"><h3>${esc(x.name)}</h3>${x.saved?`<span class="svb">已得救 ${esc(md(x.saved))}</span>`:''}</div><div class="care">照顧者：${esc(x.by||'—')}</div><div class="wsec"><b>代禱情況</b><p${x.note?'':' class="no"'}>${esc(x.note||'還沒有寫')}</p></div><div class="ticks">${tk(x.read,'讀過經')}<span class="n">家聚會 <b>${+x.hm||0}</b> 次</span>${tk(x.grp,'進入排')}${tk(x.lord,'進主日')}${tk(x.hand,'交接給學生')}${x.saved?tk(x.func,'盡功用'):''}</div>${(x.goals||[]).length||x.stage?`<div class="ticks">${(x.goals||[]).map(g=>tk((x.done||[]).includes(g),'🎯'+({hm:'家聚會',grp:'小排',lord:'主日',act:x.act?'其他：'+x.act:'其他行動',read:'讀經'})[g])).join('')}${x.stage?`<span class="n">成全聖徒 <b>${['福（生）','家（養）','排（教）','區（建）'][x.stage-1]}</b></span>`:''}</div>`:''}</button>`).join(''):`<div class="empty"><h3>${st.care?esc(st.care)+' 還沒有代禱對象':PLN[pk()]+'還沒有名單'}</h3><p>按「新增代禱對象」開始，每一位都要填主要照顧者。</p></div>`;
+  $('plList').innerHTML=l.length?l.map(x=>`<button class="wcard${x.saved?' saved':''}${x.lost?' lost':''}" data-pl="${esc(x.id)}">${x.lost?'<span class="lostb">已失聯・需迫切代禱</span>':''}<div class="whd"><h3>${esc(x.name)}</h3>${x.saved?`<span class="svb">已得救 ${esc(md(x.saved))}</span>`:''}</div><div class="care">照顧者：${esc(x.by||'—')}</div><div class="wsec"><b>代禱情況</b><p${x.note?'':' class="no"'}>${esc(x.note||'還沒有寫')}</p></div><div class="ticks">${tk(x.read,'讀過經')}<span class="n">家聚會 <b>${+x.hm||0}</b> 次</span>${tk(x.grp,'進入排')}${tk(x.lord,'進主日')}${tk(x.hand,'交接給學生')}${x.saved?tk(x.func,'盡功用'):''}</div>${(x.goals||[]).length||x.stage?`<div class="ticks">${(x.goals||[]).map(g=>tk((x.done||[]).includes(g),'🎯'+({hm:'家聚會',grp:'小排',lord:'主日',act:x.act?'其他：'+x.act:'其他',read:'讀經'})[g])).join('')}${x.stage?`<span class="n">成全聖徒 <b>${['福（生）','家（養）','排（教）','區（建）'][x.stage-1]}</b></span>`:''}</div>`:''}</button>`).join(''):`<div class="empty"><h3>${st.care?esc(st.care)+' 還沒有代禱對象':PLN[pk()]+'還沒有名單'}</h3><p>按「新增代禱對象」開始，每一位都要填主要照顧者。</p></div>`;
 }
 $('plCare').onchange=e=>{st.care=e.target.value;rPl()};
 const funcSync=()=>{const ok=!!$('plSaved').value;$('plFunc').disabled=!ok;if(!ok)$('plFunc').checked=false;$('plFuncHint').hidden=ok;$('plFuncL').style.opacity=ok?1:.5};
@@ -930,14 +932,14 @@ function openPl(id){
   $('plTitle').textContent=id?'編輯 '+x.name:'新增代禱對象';
   $('plName').value=x.name||'';$('plBy').value=x.by||'';$('plNote').value=x.note||'';
   $('plRead').checked=!!x.read;$('plGrp').checked=!!x.grp;$('plLord').checked=!!x.lord;$('plHand').checked=!!x.hand;
-  $('plHm').value=x.hm?x.hm:'';$('plSaved').value=x.saved||'';$('plFunc').checked=!!x.func;funcSync();
+  $('plLost').checked=!!x.lost;$('plHm').value=x.hm?x.hm:'';$('plSaved').value=x.saved||'';$('plFunc').checked=!!x.func;funcSync();
   $('plDel').hidden=!id;openOv('ovPl');
 }
 $('addPl').onclick=()=>openPl();
 $('plList').onclick=e=>{const b=e.target.closest('[data-pl]');if(b)openPl(b.dataset.pl)};
 $('fPl').addEventListener('submit',e=>{e.preventDefault();
   const id=editing?.id||uid(),old=plGet(id)||{},isNew=!editing?.id,sv=$('plSaved').value;
-  const x={...old,id,list:old.list||pk(),name:$('plName').value.trim(),by:$('plBy').value.trim(),note:$('plNote').value.trim(),read:$('plRead').checked,grp:$('plGrp').checked,lord:$('plLord').checked,hand:$('plHand').checked,hm:Math.max(0,parseInt($('plHm').value,10)||0),saved:sv,func:!!sv&&$('plFunc').checked,ts:old.ts||Date.now()};
+  const x={...old,id,list:old.list||pk(),name:$('plName').value.trim(),by:$('plBy').value.trim(),note:$('plNote').value.trim(),read:$('plRead').checked,grp:$('plGrp').checked,lord:$('plLord').checked,hand:$('plHand').checked,hm:Math.max(0,parseInt($('plHm').value,10)||0),lost:$('plLost').checked,saved:sv,func:!!sv&&$('plFunc').checked,ts:old.ts||Date.now()};
   closeOv();savePl(x);toast(isNew?'已新增 '+x.name:(sv&&!old.saved?'讚美主！'+x.name+' 得救了':'已更新 '+x.name));
 });
 $('plDel').onclick=()=>{const x=plGet(editing.id);closeOv();delPl(x);toast('已刪除 '+x.name,()=>savePl(x))};
