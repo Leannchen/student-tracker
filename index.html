@@ -72,6 +72,7 @@ tbody tr:hover{background:var(--soft)}
 .empty{padding:40px 20px;text-align:center;color:var(--mute)}
 .empty h3{color:var(--ink);margin:0 0 6px;font-size:20px}
 #outBox{display:flex;max-width:100%}#outBox button{flex:1 1 auto;white-space:nowrap;padding:8px 12px}@media (max-width:520px){#outBox button{padding:8px 6px;font-size:14px}}
+#oPast{margin:6px 0 4px;font-size:14px}#oPast summary{cursor:pointer;color:var(--main)}.past{background:var(--soft);border-radius:12px;padding:8px 12px;margin-top:8px}.past b{color:var(--berry)}.past p{margin:2px 0 0;white-space:pre-wrap}.tchips{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}.tchips span{font-size:12px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;color:var(--mute)}
 .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-bottom:24px}.wallh{margin:0;font-size:22px}
 .wcard.saved{border-top-color:var(--sv);background:color-mix(in srgb,var(--sv) 9%,var(--card));border-color:color-mix(in srgb,var(--sv) 45%,var(--line))}.wcard.saved:hover{border-top-color:var(--sv)}
 .wcard .whd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}.wcard .whd h3{margin:0}.care{font-size:13px;color:var(--mute)}.svb{font-size:13px;font-weight:600;color:#fff;background:var(--sv);border-radius:20px;padding:2px 10px}
@@ -237,8 +238,10 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
         <span class="grow"></span>
         <select class="search" id="plCare" style="max-width:200px" aria-label="主要照顧者"></select>
         <button class="btn ghost" id="plMove">轉交名單</button>
+        <button class="btn ghost" id="plLink">連結代禱牆</button>
         <button class="btn hon" id="addPl">＋ 新增代禱對象</button>
       </div>
+      <div class="status" id="plWall" style="margin:-6px 0 12px"></div>
       <div class="wsum" id="plSum"></div>
       <div class="wall" id="plList"></div>
     </div>
@@ -246,6 +249,8 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
       <div class="bar">
         <div><h2 class="wallh">開展隊學員</h2><span class="tmeta" id="wallMeta"></span></div>
         <span class="grow"></span>
+        <label class="tmeta" for="oTerm">期別</label><select class="search" id="oTerm" style="max-width:130px"></select>
+        <button class="btn ghost" id="oCarry">帶到下一期 ›</button>
         <button class="btn hon" id="addOut">＋ 新增開展隊學員</button>
       </div>
       <div class="wall" id="wallList"></div>
@@ -355,12 +360,44 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
       <div class="f"><label for="oHall">會所</label><input id="oHall" list="hallNames" autocomplete="off" placeholder="例：第三會所"></div>
     </div>
     <datalist id="hallNames"></datalist>
+    <div class="status" id="oTermNote" style="margin:0 0 6px"></div>
     <div class="f"><label for="oBrk">需突破的點</label><textarea id="oBrk"></textarea></div>
     <div class="f"><label for="oPtn">跟同伴配搭的近況</label><textarea id="oPtn"></textarea></div>
+    <div class="row2">
+      <div class="f"><label for="oGl">個人美地簿狀況</label><textarea id="oGl" placeholder="例：每天都有寫、則數偏少…"></textarea></div>
+      <div class="f"><label for="oPb">個人禱告簿狀況</label><textarea id="oPb" placeholder="例：為同伴禱告較少…"></textarea></div>
+    </div>
+    <details id="oPast" hidden><summary>往期紀錄</summary><div id="oPastBody"></div></details>
     <div class="mf">
       <button type="button" class="btn ghost left" id="oDel" hidden>刪除這位</button>
+      <button type="button" class="btn ghost" id="oRm" hidden>從本期名單移除</button>
       <button type="button" class="btn ghost" data-close>取消</button>
       <button class="btn pri" type="submit">儲存</button>
+    </div>
+  </form>
+</div>
+
+<div class="ov" id="ovOCarry" role="dialog" aria-modal="true" aria-labelledby="ocTitle">
+  <form class="md" id="fOCarry">
+    <h2 id="ocTitle">帶到下一期</h2>
+    <p class="status" style="margin:0 0 10px">勾選的學員會出現在下一期名單；沒勾的（例如畢業）只是不在下一期，這一期的資料都會保留。</p>
+    <div class="tog" id="ocList" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+    <div class="mf">
+      <button type="button" class="btn ghost" data-close>取消</button>
+      <button class="btn pri" type="submit">確定</button>
+    </div>
+  </form>
+</div>
+
+<div class="ov" id="ovLink" role="dialog" aria-modal="true" aria-labelledby="lkTitle">
+  <form class="md" id="fLink">
+    <h2 id="lkTitle">連結學員代禱牆</h2>
+    <p class="status" style="margin:0 0 10px">連結後，學員在代禱牆（生活組 group、開展隊 gospel）填的名單會自動出現在這裡；你另外勾的讀過經、家聚會次數、得救日期等只有你看得到。</p>
+    <div class="f"><label for="lkUrl">管理連結</label><input id="lkUrl" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec?a=admin&amp;k=…"></div>
+    <div class="mf">
+      <button type="button" class="btn ghost left" id="lkOff">取消連結</button>
+      <button type="button" class="btn ghost" data-close>取消</button>
+      <button class="btn pri" type="submit">連結</button>
     </div>
   </form>
 </div>
@@ -841,29 +878,55 @@ $('fRec').addEventListener('submit',e=>{e.preventDefault();
 /* ---------- 開展隊代禱牆 ---------- */
 st.ob='wall';st.care='';
 const PLN={life:'生活組事奉代禱名單',out:'開展隊學員代禱名單'};const pk=()=>st.ob==='life'?'life':'out';const lOf=x=>x.list==='life'?'life':'out';
-const plAll=()=>Object.values(S.pl).filter(x=>lOf(x)===pk());
+/* 連結學員代禱牆（Google 試算表後台）：學員填公開欄位，私人欄位只有管理連結看得到 */
+let WL=null,W=[],wAt=0,wErr='';
+function setWL(u){try{const x=new URL(u),k=x.searchParams.get('k');if(!k)return false;WL={api:x.origin+x.pathname,key:k,url:u};return true}catch(e){return false}}
+const lsG=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+setWL(lsG('seeker-wall-link')||'');
+const toEnt=o=>({...(o.priv||{}),id:o.id,list:o.wall==='group'?'life':'out',name:o.name,by:o.by,note:o.note,goals:o.goals||[],done:o.done||[],act:o.act||'',stage:+o.stage||0,ts:o.ts,_w:1});
+async function loadWall(force){if(!WL)return;if(!force&&Date.now()-wAt<20000)return;wAt=Date.now();
+  try{const r=await fetch(WL.api+'?a=admin&k='+encodeURIComponent(WL.key)+'&t='+Date.now());const o=await r.json();if(!o.ok)throw o.err;W=o.items.map(toEnt);wErr=''}catch(e){wErr=e==='key'?'管理連結不對，請重新貼上。':'暫時連不上代禱牆，顯示的是上次的資料。'}
+  if(st.grp==='out'&&st.ob!=='stu'&&!modal)rPl()}
+const plAll=()=>(WL?W:Object.values(S.pl)).filter(x=>lOf(x)===pk());
+const plGet=id=>WL?W.find(x=>x.id===id):S.pl[id];
+const PRIVK=['read','hm','grp','lord','hand','saved','func','prev'];
+const wPost=b=>fetch(WL.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...b,k:WL.key})}).then(r=>r.json()).then(o=>{if(!o.ok)throw o.err;return o});
+async function savePl(x){if(!WL){put('p',x);return}
+  const i=W.findIndex(y=>y.id===x.id);if(i>=0)W[i]=x;else W.push(x);rPl();
+  const item={id:x._w?x.id:'',wall:lOf(x)==='life'?'group':'gospel',name:x.name,by:x.by,note:x.note,goals:x.goals||[],done:x.done||[],act:x.act||'',stage:x.stage||0,ts:x.ts};
+  const priv=Object.fromEntries(PRIVK.filter(k=>x[k]!==undefined).map(k=>[k,x[k]]));
+  try{const o=await wPost({a:'save',item,priv});x.id=o.id;x._w=1;rPl()}catch(e){toast('沒有存到代禱牆，請再試一次');loadWall(true)}}
+async function delPl(x){if(!WL){del('p',x.id);return}W=W.filter(y=>y.id!==x.id);rPl();
+  try{await wPost({a:'del',id:x.id})}catch(e){toast('沒有刪到，請再試一次');loadWall(true)}}
+$('plLink').onclick=()=>{$('lkUrl').value=WL?WL.url:'';$('lkOff').hidden=!WL;editing={kind:'lk'};openOv('ovLink')};
+$('fLink').addEventListener('submit',e=>{e.preventDefault();const u=$('lkUrl').value.trim();if(!setWL(u)){toast('這不是管理連結（要有 ?a=admin&k=…）');return}
+  lsS('seeker-wall-link',u);if(base)base.collection('settings').doc('wall').set({url:u}).catch(()=>{});closeOv();toast('已連結代禱牆');loadWall(true)});
+$('lkOff').onclick=()=>{WL=null;W=[];lsS('seeker-wall-link',null);if(base)base.collection('settings').doc('wall').set({url:''}).catch(()=>{});closeOv();rPl();toast('已取消連結')};
 const cares=()=>[...new Set(plAll().map(x=>x.by).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
 function careList(){const n=new Set([...seekers().filter(s=>grpOf(s)===pk()).map(s=>s.name),...cares()]);$('careNames').innerHTML=[...n].filter(Boolean).map(x=>`<option value="${esc(x)}">`).join('')}
 function rOut(){
   $('obLife').setAttribute('aria-pressed',st.ob==='life');$('obWall').setAttribute('aria-pressed',st.ob==='wall');$('obStu').setAttribute('aria-pressed',st.ob==='stu');
   $('plPane').hidden=st.ob==='stu';$('stuPane').hidden=st.ob!=='stu';
-  if(st.ob==='stu')rWall();else rPl();
+  if(st.ob==='stu')rWall();else{rPl();loadWall()}
 }
 $('obWall').onclick=()=>{st.ob='wall';st.care='';rOut()};$('obLife').onclick=()=>{st.ob='life';st.care='';rOut()};$('obStu').onclick=()=>{st.ob='stu';rOut()};
 function rPl(){
   const cs=cares();if(st.care&&!cs.includes(st.care))st.care='';
   $('plCare').innerHTML='<option value="">全部照顧者</option>'+cs.map(c=>`<option${c===st.care?' selected':''}>${esc(c)}</option>`).join('');
+  const loc=Object.values(S.pl).filter(x=>lOf(x)===pk()).length;
+  $('plWall').innerHTML=WL?`已連結學員代禱牆（${pk()==='life'?'生活組 group':'開展隊 gospel'}），學員填的名單會自動出現。${wErr?`<b style="color:var(--imp)">${esc(wErr)}</b>`:''}${loc?` <button class="btn ghost sm" id="plUp">把這台裝置原本的 ${loc} 位上傳到代禱牆</button>`:''}`:'還沒有連結學員代禱牆；按「連結代禱牆」貼上管理連結。';
+  if($('plUp'))$('plUp').onclick=()=>{const l=Object.values(S.pl).filter(x=>lOf(x)===pk());l.forEach(x=>{savePl({...x,_w:0});del('p',x.id)});toast(`已上傳 ${l.length} 位`)};
   $('plH').textContent=PLN[pk()];const all=plAll(),l=all.filter(x=>!st.care||x.by===st.care).sort((a,b)=>(!!a.saved-!!b.saved)||(a.by||'').localeCompare(b.by||'','zh-Hant')||(a.name||'').localeCompare(b.name||'','zh-Hant'));
   const n=f=>l.filter(f).length;
   $('plSum').innerHTML=l.length?`<div><b>${l.length}</b>位代禱對象</div><div class="sv"><b>${n(x=>x.saved)}</b>位已得救</div><div><b>${n(x=>x.read)}</b>讀過經</div><div><b>${n(x=>x.grp)}</b>進入排</div><div><b>${n(x=>x.lord)}</b>進主日</div><div><b>${n(x=>x.hand)}</b>已交接</div>`:'';
   const tk=(on,txt)=>`<span${on?' class="on"':''}>${txt}</span>`;
-  $('plList').innerHTML=l.length?l.map(x=>`<button class="wcard${x.saved?' saved':''}" data-pl="${esc(x.id)}"><div class="whd"><h3>${esc(x.name)}</h3>${x.saved?`<span class="svb">已得救 ${esc(md(x.saved))}</span>`:''}</div><div class="care">照顧者：${esc(x.by||'—')}</div><div class="wsec"><b>代禱情況</b><p${x.note?'':' class="no"'}>${esc(x.note||'還沒有寫')}</p></div><div class="ticks">${tk(x.read,'讀過經')}<span class="n">家聚會 <b>${+x.hm||0}</b> 次</span>${tk(x.grp,'進入排')}${tk(x.lord,'進主日')}${tk(x.hand,'交接給學生')}${x.saved?tk(x.func,'盡功用'):''}</div></button>`).join(''):`<div class="empty"><h3>${st.care?esc(st.care)+' 還沒有代禱對象':PLN[pk()]+'還沒有名單'}</h3><p>按「新增代禱對象」開始，每一位都要填主要照顧者。</p></div>`;
+  $('plList').innerHTML=l.length?l.map(x=>`<button class="wcard${x.saved?' saved':''}" data-pl="${esc(x.id)}"><div class="whd"><h3>${esc(x.name)}</h3>${x.saved?`<span class="svb">已得救 ${esc(md(x.saved))}</span>`:''}</div><div class="care">照顧者：${esc(x.by||'—')}</div><div class="wsec"><b>代禱情況</b><p${x.note?'':' class="no"'}>${esc(x.note||'還沒有寫')}</p></div><div class="ticks">${tk(x.read,'讀過經')}<span class="n">家聚會 <b>${+x.hm||0}</b> 次</span>${tk(x.grp,'進入排')}${tk(x.lord,'進主日')}${tk(x.hand,'交接給學生')}${x.saved?tk(x.func,'盡功用'):''}</div>${(x.goals||[]).length||x.stage?`<div class="ticks">${(x.goals||[]).map(g=>tk((x.done||[]).includes(g),'🎯'+({hm:'家聚會',grp:'小排',lord:'主日',act:x.act?'其他：'+x.act:'其他行動',read:'讀經'})[g])).join('')}${x.stage?`<span class="n">成全聖徒 <b>${['福（生）','家（養）','排（教）','區（建）'][x.stage-1]}</b></span>`:''}</div>`:''}</button>`).join(''):`<div class="empty"><h3>${st.care?esc(st.care)+' 還沒有代禱對象':PLN[pk()]+'還沒有名單'}</h3><p>按「新增代禱對象」開始，每一位都要填主要照顧者。</p></div>`;
 }
 $('plCare').onchange=e=>{st.care=e.target.value;rPl()};
 const funcSync=()=>{const ok=!!$('plSaved').value;$('plFunc').disabled=!ok;if(!ok)$('plFunc').checked=false;$('plFuncHint').hidden=ok;$('plFuncL').style.opacity=ok?1:.5};
 $('plSaved').addEventListener('input',funcSync);$('plSaved').addEventListener('change',funcSync);
 function openPl(id){
-  const x=id?S.pl[id]:{by:st.care||'',list:pk()};editing={kind:'pl',id:id||null};careList();
+  const x=id?plGet(id):{by:st.care||'',list:pk()};editing={kind:'pl',id:id||null};careList();
   $('plTitle').textContent=id?'編輯 '+x.name:'新增代禱對象';
   $('plName').value=x.name||'';$('plBy').value=x.by||'';$('plNote').value=x.note||'';
   $('plRead').checked=!!x.read;$('plGrp').checked=!!x.grp;$('plLord').checked=!!x.lord;$('plHand').checked=!!x.hand;
@@ -873,11 +936,11 @@ function openPl(id){
 $('addPl').onclick=()=>openPl();
 $('plList').onclick=e=>{const b=e.target.closest('[data-pl]');if(b)openPl(b.dataset.pl)};
 $('fPl').addEventListener('submit',e=>{e.preventDefault();
-  const id=editing?.id||uid(),old=S.pl[id]||{},isNew=!editing?.id,sv=$('plSaved').value;
+  const id=editing?.id||uid(),old=plGet(id)||{},isNew=!editing?.id,sv=$('plSaved').value;
   const x={...old,id,list:old.list||pk(),name:$('plName').value.trim(),by:$('plBy').value.trim(),note:$('plNote').value.trim(),read:$('plRead').checked,grp:$('plGrp').checked,lord:$('plLord').checked,hand:$('plHand').checked,hm:Math.max(0,parseInt($('plHm').value,10)||0),saved:sv,func:!!sv&&$('plFunc').checked,ts:old.ts||Date.now()};
-  closeOv();put('p',x);toast(isNew?'已新增 '+x.name:(sv&&!old.saved?'讚美主！'+x.name+' 得救了':'已更新 '+x.name));
+  closeOv();savePl(x);toast(isNew?'已新增 '+x.name:(sv&&!old.saved?'讚美主！'+x.name+' 得救了':'已更新 '+x.name));
 });
-$('plDel').onclick=()=>{const x=S.pl[editing.id];closeOv();del('p',x.id);toast('已刪除 '+x.name,()=>put('p',x))};
+$('plDel').onclick=()=>{const x=plGet(editing.id);closeOv();delPl(x);toast('已刪除 '+x.name,()=>savePl(x))};
 $('plMove').onclick=()=>{const cs=cares();if(!cs.length){toast('還沒有任何名單可以轉交');return}
   careList();$('mvFrom').innerHTML=cs.map(c=>`<option${c===st.care?' selected':''}>${esc(c)}</option>`).join('');$('mvTo').value='';mvInfo();editing={kind:'mv'};openOv('ovMove')};
 const mvInfo=()=>{const f=$('mvFrom').value;$('mvInfo').textContent=f?`${f} 的名單共 ${plAll().filter(x=>x.by===f).length} 位，會全部轉給新的照顧者。`:''};
@@ -885,32 +948,71 @@ $('mvFrom').onchange=mvInfo;
 $('fMove').addEventListener('submit',e=>{e.preventDefault();
   const f=$('mvFrom').value,to=$('mvTo').value.trim();if(!to||to===f){toast('請填另一位照顧者');return}
   const l=plAll().filter(x=>x.by===f);closeOv();
-  l.forEach(x=>put('p',{...x,by:to,prev:[...(x.prev||[]),f]}));st.care=to;rPl();
-  toast(`已把 ${l.length} 位從 ${f} 轉交給 ${to}`,()=>l.forEach(x=>put('p',x)));
+  l.forEach(x=>savePl({...x,by:to,prev:[...(x.prev||[]),f]}));st.care=to;rPl();
+  toast(`已把 ${l.length} 位從 ${f} 轉交給 ${to}`,()=>l.forEach(x=>savePl(x)));
 });
+/* 開展隊學員：每一期一份名單，資料按期別保存 */
+const OF=[['brk','需突破的點'],['ptn','跟同伴配搭的近況'],['gl','個人美地簿狀況'],['pb','個人禱告簿狀況']];
+const tKey=t=>{const m=/^(\d\d)([SF])$/.exec(t||'');return m?+m[1]*2+(m[2]==='F'?1:0):0};
+const oNext=t=>{const m=/^(\d\d)([SF])$/.exec(t);if(!m)return'';return m[2]==='S'?m[1]+'F':String(+m[1]+1).padStart(2,'0')+'S'};
+const dateTerm=()=>{const d=new Date(),y=d.getFullYear()%100,mo=d.getMonth()+1;return mo<=6?y+'S':(mo===12&&d.getDate()>=13?(y+1)+'S':y+'F')};
+const oTerms=s=>s.terms||(s.term?[s.term]:[]);
+const oTm=(s,tm)=>{const x=(s.tm||{})[tm];if(x)return x;if(!s.tm&&oTerms(s)[0]===tm&&(s.brk||s.ptn))return{brk:s.brk||'',ptn:s.ptn||''};return{}};
+const outs=()=>seekers().filter(s=>grpOf(s)==='out');
+function oTermList(){let hi=tKey(dateTerm());outs().forEach(s=>oTerms(s).forEach(x=>{if(tKey(x)>hi)hi=tKey(x)}));const a=[];for(let x='26F';tKey(x)<=hi+1;x=oNext(x))a.push(x);return a}
+st.ot=null;
+const curOT=()=>{if(st.ot)return st.ot;const has=outs().flatMap(oTerms).sort((x,y)=>tKey(y)-tKey(x))[0];return has||dateTerm()};
 function rWall(){
-  const l=seekers().filter(s=>grpOf(s)==='out').sort((a,b)=>(a.hall||'\uffff').localeCompare(b.hall||'\uffff','zh-Hant')||(a.name||'').localeCompare(b.name||'','zh-Hant'));
-  $('wallMeta').textContent=l.length?`${l.length} 位，一起為他們禱告`:'';
-  const sec=(h,v)=>`<div class="wsec"><b>${h}</b><p${v?'':' class="no"'}>${esc(v||'還沒有寫')}</p></div>`;
-  $('wallList').innerHTML=l.length?l.map(s=>`<button class="wcard" data-out="${esc(s.id)}"><div class="whd"><h3>${esc(s.name)}</h3>${s.hall?`<span class="care">${esc(s.hall)}</span>`:''}</div>${sec('需突破的點',s.brk)}${sec('跟同伴配搭的近況',s.ptn)}</button>`).join(''):'<div class="empty"><h3>開展隊還沒有學員</h3><p>按「新增開展隊學員」開始。</p></div>';
+  const ct=curOT();
+  $('oTerm').innerHTML=oTermList().map(x=>`<option${x===ct?' selected':''}>${esc(x)}</option>`).join('');
+  const l=outs().filter(s=>oTerms(s).includes(ct)).sort((a,b)=>(a.hall||'￿').localeCompare(b.hall||'￿','zh-Hant')||(a.name||'').localeCompare(b.name||'','zh-Hant'));
+  $('wallMeta').textContent=l.length?`${ct}・${l.length} 位，一起為他們禱告`:ct;
+  $('oCarry').hidden=!l.length;$('oCarry').textContent=`帶到 ${oNext(ct)} ›`;
+  const sec=(h,v)=>v?`<div class="wsec"><b>${h}</b><p>${esc(v)}</p></div>`:'';
+  $('wallList').innerHTML=l.length?l.map(s=>{const d=oTm(s,ct),body=OF.map(([k,h])=>sec(h,d[k])).join(''),past=oTerms(s).filter(x=>x!==ct).sort((x,y)=>tKey(x)-tKey(y));
+    return `<button class="wcard" data-out="${esc(s.id)}"><div class="whd"><h3>${esc(s.name)}</h3>${s.hall?`<span class="care">${esc(s.hall)}</span>`:''}</div>${body||'<div class="wsec"><p class="no">這一期還沒有寫</p></div>'}${past.length?`<div class="tchips">${past.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</button>`}).join(''):`<div class="empty"><h3>${esc(ct)} 還沒有開展隊學員</h3><p>按「新增開展隊學員」，或切到上一期按「帶到下一期」。</p></div>`;
 }
+$('oTerm').onchange=e=>{st.ot=e.target.value;rWall()};
 function openOut(id){
-  const s=id?S.seekers[id]:{};editing={kind:'o',id:id||null};
-  $('oTitle').textContent=id?'編輯 '+s.name:'新增開展隊學員';
-  $('oName').value=s.name||'';$('oHall').value=s.hall||'';$('hallNames').innerHTML=[...new Set(seekers().map(x=>x.hall).filter(Boolean))].map(h=>`<option value="${esc(h)}">`).join('');$('oBrk').value=s.brk||'';$('oPtn').value=s.ptn||'';
-  $('oDel').hidden=!id;openOv('ovOut');
+  const s=id?S.seekers[id]:{},ct=curOT(),d=id?oTm(s,ct):{};editing={kind:'o',id:id||null};
+  $('oTitle').textContent=(id?'編輯 '+s.name:'新增開展隊學員');
+  $('oTermNote').textContent=`以下是 ${ct} 的狀況；其他學期的資料會分開保存。`;
+  $('oName').value=s.name||'';$('oHall').value=s.hall||'';$('hallNames').innerHTML=[...new Set(seekers().map(x=>x.hall).filter(Boolean))].map(h=>`<option value="${esc(h)}">`).join('');
+  $('oBrk').value=d.brk||'';$('oPtn').value=d.ptn||'';$('oGl').value=d.gl||'';$('oPb').value=d.pb||'';
+  const past=id?oTerms(s).filter(x=>x!==ct).sort((x,y)=>tKey(y)-tKey(x)):[];
+  $('oPast').hidden=!past.length;$('oPast').open=false;
+  $('oPastBody').innerHTML=past.map(x=>{const v=oTm(s,x),b=OF.filter(([k])=>v[k]).map(([k,h])=>`<p><b>${h}：</b>${esc(v[k])}</p>`).join('');return `<div class="past"><b>${esc(x)}</b>${b||'<p style="color:var(--mute)">沒有紀錄</p>'}</div>`}).join('');
+  $('oDel').hidden=!id;$('oRm').hidden=!id;$('oRm').textContent=`從 ${ct} 名單移除`;openOv('ovOut');
 }
 $('addOut').onclick=()=>openOut();
 $('wallList').onclick=e=>{const b=e.target.closest('[data-out]');if(b)openOut(b.dataset.out)};
 $('fOut').addEventListener('submit',e=>{e.preventDefault();
-  const id=editing?.id||uid(),old=S.seekers[id]||{},isNew=!editing?.id,c=curTerm();
-  const s={...old,id,name:$('oName').value.trim(),hall:$('oHall').value.trim(),brk:$('oBrk').value.trim(),ptn:$('oPtn').value.trim(),grp:'out',term:old.term||(c==='-'?'':c),ts:old.ts||Date.now()};
+  const id=editing?.id||uid(),old=S.seekers[id]||{},isNew=!editing?.id,ct=curOT();
+  const tm={...(old.tm||{})};if(!old.tm)oTerms(old).forEach(x=>{const v=oTm(old,x);if(Object.keys(v).length)tm[x]=v});
+  tm[ct]={brk:$('oBrk').value.trim(),ptn:$('oPtn').value.trim(),gl:$('oGl').value.trim(),pb:$('oPb').value.trim()};
+  const terms=[...new Set([...oTerms(old),ct])];
+  const s={...old,id,name:$('oName').value.trim(),hall:$('oHall').value.trim(),tm,terms,grp:'out',term:old.term||ct,ts:old.ts||Date.now()};
+  delete s.brk;delete s.ptn;
   closeOv();put('s',s);toast(isNew?'已新增 '+s.name:'已更新 '+s.name);
 });
-$('oDel').onclick=()=>{const id=editing.id,s=S.seekers[id],rs=recsOf(id);closeOv();
+$('oRm').onclick=()=>{const id=editing.id,s=S.seekers[id],ct=curOT();closeOv();
+  put('s',{...s,terms:oTerms(s).filter(x=>x!==ct)});
+  toast(`已把 ${s.name} 從 ${ct} 名單移除（資料保留）`,()=>put('s',s));
+};
+$('oDel').onclick=()=>{const id=editing.id,s=S.seekers[id],rs=recsOf(id);
+  if(!confirm(`刪除 ${s.name} 所有學期的資料？只想讓他不在這一期，請按「從本期名單移除」。`))return;closeOv();
   del('s',id);rs.forEach(r=>del('r',r.id));
   toast(`已刪除 ${s.name}`,()=>{put('s',s);rs.forEach(r=>put('r',r))});
 };
+$('oCarry').onclick=()=>{const ct=curOT(),n=oNext(ct);
+  $('ocTitle').textContent=`${ct} → ${n}`;
+  $('ocList').innerHTML=outs().filter(s=>oTerms(s).includes(ct)).map(s=>`<label><input type="checkbox" checked value="${esc(s.id)}"${oTerms(s).includes(n)?' disabled':''}>${esc(s.name)}</label>`).join('');
+  editing={kind:'oc'};openOv('ovOCarry')};
+$('fOCarry').addEventListener('submit',e=>{e.preventDefault();
+  const n=oNext(curOT()),ids=[...$('ocList').querySelectorAll('input:checked:not(:disabled)')].map(i=>i.value);closeOv();
+  ids.forEach(id=>{const s=S.seekers[id];if(s)put('s',{...s,terms:[...new Set([...oTerms(s),n])]})});
+  st.ot=n;rWall();toast(ids.length?`已把 ${ids.length} 位帶到 ${n}`:'沒有勾選學員');
+});
 
 /* ---------- terms ---------- */
 const setGrp=g=>{st.grp=g;if(st.view==='one')st.view='week';show(st.view)};
@@ -1313,6 +1415,7 @@ async function connect(){
     },err=>{clearTimeout(timer);setStatus('雲端連線中斷，新的修改只存在這個瀏覽器。');base=null});
     sub('seekers','s');sub('recs','r');sub('plist','p');sub('events','e');sub('timetables','t');
     base.collection('settings').doc('rem').onSnapshot(x=>{const v=x.exists&&x.data();if(v&&v.done){S.rem={...v.done};cacheSave()}},()=>{});
+    base.collection('settings').doc('wall').onSnapshot(x=>{const v=x.exists&&x.data();if(v&&v.url&&(!WL||WL.url!==v.url)&&setWL(v.url)){lsS('seeker-wall-link',v.url);loadWall(true)}},()=>{});
     base.collection('settings').doc('terms').onSnapshot(x=>{const v=x.exists&&x.data();if(v&&v.td){S.td={...TD0,...v.td};cacheSave();if(!modal)render()}},()=>{});
   }catch(e){clearTimeout(timer);setStatus('目前只存在這個瀏覽器。');checkRemind()}
 }
